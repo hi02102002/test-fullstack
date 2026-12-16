@@ -11,6 +11,7 @@ export type Policy =
 	| "blocked";
 
 export const ACTION_TIERS: Record<string, RiskTier> = {
+	understand: "read",
 	update_brief: "read",
 	search: "read",
 	rank: "read",

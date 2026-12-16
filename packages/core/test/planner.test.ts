@@ -31,7 +31,7 @@ describe("buildPlan: sample task", () => {
 
 	it("produces the DAG from ARCHITECTURE Appendix A", () => {
 		expect(p.subtasks.map((t) => `${t.id}:${t.step}`)).toEqual([
-			"S1:update_brief",
+			"S1:understand",
 			"S2:update_brief",
 			"S3:search",
 			"S4:distance",
@@ -124,7 +124,7 @@ describe("buildPlan: robustness", () => {
 	it("adds missing prerequisites (book without search → search + rank + slots)", () => {
 		const p = plan(["book_viewing"]);
 		expect(p.subtasks.map((t) => t.step)).toEqual([
-			"update_brief",
+			"understand",
 			"update_brief",
 			"search",
 			"rank",

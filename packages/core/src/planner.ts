@@ -6,6 +6,7 @@ import { type RiskTier, requiresConfirmation, tierOf } from "./risk";
 // Mọi trường của subtask lấy từ CATALOG cố định, nên plan luôn hợp lệ và 0 token.
 
 export type StepName =
+	| "understand"
 	| "update_brief"
 	| "search"
 	| "new_since_last"
@@ -135,6 +136,23 @@ type Entry = {
 };
 
 export const CATALOG: Record<StepName, Entry> = {
+	understand: {
+		agent: "nlu",
+		tools: ["emit_nlu"],
+		needs: [],
+		produces: null,
+		goal: () =>
+			"Hiểu yêu cầu: trích thay đổi cho Brief, tham chiếu và danh sách bước trong catalog.",
+		output_schema:
+			"NluOutput{intent, intent_confidence, brief_patch[{key, raw, op}], refs[], steps[]}",
+		done_when: "NluOutput.safeParse(out).success && out.steps.every(inCatalog)",
+		budget: NLU_BUDGET,
+		on_failure: {
+			retries: 1,
+			fallback: "regex_nlu",
+			replan_if: "intent_confidence < 0.6 → ask unclear_intent",
+		},
+	},
 	update_brief: {
 		agent: "code:core/brief",
 		tools: ["money.parse", "date.parse", "places.resolve", "brief.apply"],
@@ -464,7 +482,7 @@ export function buildPlan(input: BuildPlanInput): Plan {
 	const subtasks: Subtask[] = [];
 	const nlu: Subtask = {
 		id: "S1",
-		step: "update_brief",
+		step: "understand",
 		arg: null,
 		goal: "Hiểu yêu cầu: trích thay đổi cho Brief, tham chiếu và danh sách bước trong catalog.",
 		agent: input.modelNlu ? "nlu" : "code:regex_nlu",
