@@ -31,6 +31,7 @@ Về khoá:
 - Khoá chỉ được gửi tới đúng base URL đã nhập cùng nó. Đổi base URL mà không nhập lại khoá thì khoá cũ bị bỏ.
 - **Khởi động lại container thì phải nhập lại khoá.** Nút **Reset toàn bộ** không xoá khoá; nút **Xoá khoá** thì có.
 - Chưa có khoá thì ứng dụng chạy **chế độ mock** (hiểu yêu cầu bằng luật, soạn tin bằng mẫu) để xem được luồng.
+- Công tắc **Trả lời tự nhiên bằng model** (mặc định tắt): bật lên thì mỗi lượt gọi model thêm một lần để viết lại câu chữ cho tự nhiên, tốn thêm token. Để tắt khi chấm điểm token.
 
 Muốn dùng model chạy trên chính máy chấm (ví dụ Ollama), nhập base URL `http://host.docker.internal:11434/v1`.
 

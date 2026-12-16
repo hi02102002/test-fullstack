@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { errorMessage, type SettingsView } from "@/lib/format";
 import { orpc } from "@/utils/orpc";
 
@@ -43,6 +44,19 @@ export function SettingsPanel({ settings }: { settings: SettingsView }) {
 				toast.success("Đã xoá khoá khỏi bộ nhớ backend");
 				await refresh();
 			},
+		}),
+	);
+	const natural = useMutation(
+		orpc.settings.setNaturalReplies.mutationOptions({
+			onSuccess: async (r) => {
+				toast.success(
+					r.natural_replies
+						? "Đã bật trả lời tự nhiên bằng model"
+						: "Đã tắt: trả lời bằng mẫu",
+				);
+				await refresh();
+			},
+			onError: (e) => toast.error(errorMessage(e)),
 		}),
 	);
 	const probe = useMutation(
@@ -137,6 +151,25 @@ export function SettingsPanel({ settings }: { settings: SettingsView }) {
 				</div>
 				{test && <p>{test}</p>}
 			</form>
+
+			<div className="space-y-1 rounded-md border p-3">
+				<div className="flex items-center gap-2">
+					<Switch
+						id="natural"
+						checked={settings.natural_replies}
+						disabled={natural.isPending}
+						onCheckedChange={(v) => natural.mutate({ enabled: Boolean(v) })}
+					/>
+					<Label htmlFor="natural">Trả lời tự nhiên bằng model</Label>
+				</div>
+				<p className="text-muted-foreground text-xs">
+					Mặc định tắt: câu trả lời được ghép bằng mẫu, 0 token. Bật lên thì mỗi
+					lượt gọi model thêm một lần để viết lại câu chữ (thêm khoảng 300–800
+					token, ghi log với agent "responder"). Dữ kiện vẫn do code tính; bản
+					viết lại thiếu giá hoặc có số điện thoại thì giữ bản mẫu. Chỉ chạy khi
+					có API Key.
+				</p>
+			</div>
 
 			<p className="text-muted-foreground text-xs">
 				Khoá chỉ nằm trong bộ nhớ tiến trình backend, chỉ được gửi tới base URL

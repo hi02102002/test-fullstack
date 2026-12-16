@@ -37,6 +37,7 @@ import { and, eq, isNull, ne, sql } from "drizzle-orm";
 
 import { type NluResult, understand } from "./nlu";
 import { compose, type TurnReply } from "./respond";
+import { naturalize } from "./responder";
 import { initState, type RunCtx, runPlan, type SubtaskState } from "./run";
 import { dbCallSink } from "./stores";
 
@@ -168,6 +169,40 @@ async function execute(
 	const briefBefore = briefValues(rc.brief);
 	await runPlan(rc);
 	const reply = compose(rc);
+
+	// Tuỳ chọn (mặc định tắt): model viết lại câu trả lời cho tự nhiên. Tính vào bước respond và ngân sách.
+	const respondTask = plan.subtasks.find((t) => t.step === "respond");
+	if (
+		ctx.settings.naturalReplies &&
+		publicConfig().mode === "live" &&
+		rc.tokensUsed < rc.budget * rc.degradeAt
+	) {
+		const nat = await naturalize({
+			text: reply.text,
+			mustKeep: reply.listings.map((l) => l.price_label),
+			callCtx: {
+				runId: rc.runId,
+				taskId: rc.taskId,
+				sessionId: rc.sessionId,
+				planId: plan.plan_id,
+				turn: ctx.turn,
+				agent: "responder",
+				subtaskId: respondTask?.id ?? null,
+				purpose: "natural_reply",
+			},
+			sink,
+		});
+		rc.tokensUsed += nat.tokens;
+		const st = respondTask ? state[respondTask.id] : undefined;
+		if (st) {
+			st.tokens_used += nat.tokens;
+			st.token_budget = 900 + 350;
+			st.note = nat.text
+				? "model viết lại câu trả lời"
+				: "giữ bản mẫu (bản viết lại không đạt kiểm tra)";
+		}
+		if (nat.text) reply.text = nat.text;
+	}
 
 	// Replan: Brief đổi hoặc có thẻ mới → huỷ mọi thẻ xác nhận cũ chưa dùng của phiên này.
 	if (reply.card || briefValues(rc.brief) !== briefBefore) {

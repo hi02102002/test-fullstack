@@ -9,6 +9,6 @@ export function createDb(env: DatabaseConfig) {
 
 export type Database = ReturnType<typeof createDb>;
 
+export { bootstrap } from "./bootstrap";
 export * from "./repo";
 export * as schema from "./schema";
-export { bootstrap } from "./bootstrap";

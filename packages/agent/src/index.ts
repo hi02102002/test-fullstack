@@ -2,6 +2,7 @@ export * from "./actions";
 export * from "./nlu";
 export * from "./preparse";
 export * from "./respond";
+export * from "./responder";
 export * from "./run";
 export * from "./stores";
 export * from "./turn";

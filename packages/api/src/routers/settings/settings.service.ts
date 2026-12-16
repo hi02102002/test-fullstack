@@ -6,6 +6,7 @@ import {
 	type Database,
 	getSettings,
 	nowFrom,
+	setSettings,
 } from "@hoanghuy-test-mid/db";
 import {
 	clearKey,
@@ -33,6 +34,7 @@ export const settingsService = {
 			owners,
 			viewer: session.viewer,
 			task_id: s.taskId,
+			natural_replies: s.naturalReplies,
 			run_id: s.runId,
 			session_id: session.id,
 			clock: {
@@ -55,6 +57,11 @@ export const settingsService = {
 				message: safeError(e, [input.apiKey]).message,
 			});
 		}
+		return settingsService.view(db);
+	},
+
+	async setNaturalReplies(db: Database, enabled: boolean) {
+		await setSettings(db, { naturalReplies: enabled });
 		return settingsService.view(db);
 	},
 

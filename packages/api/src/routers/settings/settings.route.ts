@@ -19,6 +19,11 @@ export const settingsRouter = {
 		.handler(({ context, input }) =>
 			settingsService.setModel(context.db, input),
 		),
+	setNaturalReplies: publicProcedure
+		.input(z.object({ enabled: z.boolean() }))
+		.handler(({ context, input }) =>
+			settingsService.setNaturalReplies(context.db, input.enabled),
+		),
 	clearKey: publicProcedure.handler(({ context }) =>
 		settingsService.clearKey(context.db),
 	),

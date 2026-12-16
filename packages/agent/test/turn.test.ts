@@ -364,7 +364,7 @@ describe("live mode (BYOK) with a fake provider", () => {
 		tools?: { function: { name: string } }[];
 	};
 
-	function provider(nluSteps?: string[]) {
+	function provider(nluSteps?: string[], replyMode: "echo" | "bad" = "echo") {
 		const bodies: Body[] = [];
 		const fake = vi.fn(
 			async (_url: string | URL | Request, init?: RequestInit) => {
@@ -389,10 +389,17 @@ describe("live mode (BYOK) with a fake provider", () => {
 									"send_msg",
 								],
 							}
-						: {
-								text: "Chào anh/chị, em muốn hẹn xem nhà vào {thoi_gian}. Em có nuôi mèo, mong anh/chị xác nhận giúp em ạ.",
-								q: [],
-							};
+						: name === "emit_reply"
+							? {
+									text:
+										replyMode === "echo"
+											? `Mình tìm giúp bạn rồi nè! ${/<draft>([\s\S]*)<\/draft>/.exec(JSON.stringify(body.messages))?.[1]?.replace(/\\n/g, " ") ?? ""}`
+											: "Có vài căn rất hợp với bạn đó, xem thử nhé!",
+								}
+							: {
+									text: "Chào anh/chị, em muốn hẹn xem nhà vào {thoi_gian}. Em có nuôi mèo, mong anh/chị xác nhận giúp em ạ.",
+									q: [],
+								};
 				return new Response(
 					JSON.stringify({
 						id: "x",
@@ -488,6 +495,40 @@ describe("live mode (BYOK) with a fake provider", () => {
 		expect(steps).toEqual(expect.arrayContaining(["distance", "compare"]));
 		expect(r.comparison?.rows.length).toBe(3);
 		expect(bodies).toHaveLength(2);
+	});
+
+	it("natural replies: off by default, on rewrites and is metered, bad rewrites are rejected", async () => {
+		setModelConfig({
+			baseURL: "https://api.example.com/v1",
+			model: "m",
+			apiKey: "sk-test-ABCDEFGH12345678",
+		});
+		const ASK = "tìm căn 2 phòng ngủ ở Bình Thạnh tối đa 12 triệu";
+
+		const off = provider(["search", "rank:3"]);
+		await handleMessage(db, ASK);
+		expect(off.bodies.map((b) => b.tools?.[0]?.function.name)).toEqual([
+			"emit_nlu",
+		]);
+		vi.unstubAllGlobals();
+
+		await setSettings(db, { naturalReplies: true });
+		const on = provider(["search", "rank:3"], "echo");
+		const r = await handleMessage(db, ASK);
+		expect(on.bodies.map((b) => b.tools?.[0]?.function.name)).toEqual([
+			"emit_nlu",
+			"emit_reply",
+		]);
+		expect(r.text.startsWith("Mình tìm giúp bạn rồi nè!")).toBe(true);
+		const respond = r.plan?.subtasks.find((t) => t.step === "respond");
+		expect(respond?.tokens_used).toBeGreaterThan(0);
+		expect((await calls()).some((c) => c.agent === "responder")).toBe(true);
+		vi.unstubAllGlobals();
+
+		provider(["search", "rank:3"], "bad");
+		const kept = await handleMessage(db, ASK);
+		expect(kept.text.startsWith("Tìm theo:")).toBe(true);
+		await setSettings(db, { naturalReplies: false });
 	});
 
 	it("choosing a slot reuses the draft: no extra model call", async () => {

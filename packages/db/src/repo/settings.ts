@@ -19,6 +19,8 @@ export type Settings = {
 	role: Role;
 	ownerId: string | null;
 	sessionId: string | null;
+	/** Dùng model viết lại câu trả lời cho tự nhiên hơn, thay vì trả lời theo logic. */
+	naturalReplies: boolean;
 };
 
 const DEFAULTS = (): Settings => ({
@@ -28,6 +30,7 @@ const DEFAULTS = (): Settings => ({
 	role: "renter",
 	ownerId: null,
 	sessionId: null,
+	naturalReplies: false,
 });
 
 export function newRunId(now = new Date()): string {
