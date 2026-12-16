@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: gofind
+      POSTGRES_PASSWORD: gofind
+      POSTGRES_DB: gofind
+    ports:
+      - "5434:5432"
+    volumes:
+      - gofind-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gofind -d gofind"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  gofind-db:

@@ -348,13 +348,14 @@ sequenceDiagram
 | Bảng | Ghi chú |
 |---|---|
 | `places`, `listings` | `listings` có thêm `dup_group_id`, `is_primary`, `injection_flag` tính lúc nạp |
-| `users` | `R001` (renter), các owner sinh từ `contact.owner_id` |
+| _(không có bảng users)_ | Danh tính lấy từ `app_settings`: renter cố định `R001`, owner chọn từ `contact.owner_id` có trong dữ liệu, guest = `guest:<session_id>` |
 | `search_briefs` | 1 bản ghi cho mỗi user, `criteria jsonb` |
 | `sessions`, `messages`, `session_state` | Tầng phiên |
 | `seen_listings` | Tầng hồ sơ |
-| `plans`, `subtasks` | Plan JSON, trạng thái, `tokens_used` |
+| `plans` | Plan JSON + `state` (trạng thái và output từng subtask), `tokens_used` |
 | `pending_actions` | `action`, `params`, `params_hash`, `nonce`, `expires_at`, `used_at` |
 | `bookings`, `sent_messages`, `audit_log` | Kết quả hành động commit |
+| `turns` | Thời lượng từng lượt, để tính `duration_ms` theo nhiệm vụ |
 | `llm_calls` | Nhật ký token |
 | `app_settings` | đồng hồ giả lập, `task_id` hiện tại, `run_id` (**không** chứa key) |
 

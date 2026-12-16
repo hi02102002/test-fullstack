@@ -25,7 +25,7 @@ Mỗi task dự kiến khoảng 15–40 phút, có tiêu chí "xong" kiểm tra 
 | 1.17 | `planner.ts` (catalog 12 bước → DAG, kiểm tra không chu trình, bỏ bước lạ) + test | xanh | ✅ |
 | 1.18 | Task `test` trong turbo + script `pnpm test` ở root | `pnpm test` chạy từ root | ✅ |
 
-## P2. Dữ liệu (`packages/db`) — 1h → P1
+## P2. Dữ liệu (`packages/db`) — 1h → P1 ✅ (14 test tích hợp)
 
 | # | Task | Xong khi |
 |---|---|---|

@@ -43,6 +43,9 @@ Hai tiêu chí chấm nặng nhất (kế hoạch đủ chi tiết, ít token) k
 | D30 | Dữ liệu mẫu | 24 tin, 5 places; có tin trùng, giá cũ, SĐT trong mô tả (nhiều dạng), 3 tin injection, pet unknown, inactive | Chỉ dùng tên và số giả |
 | D31 | Test | vitest: test đơn vị cho core, test tích hợp ở tầng service, golden test ở chế độ mock (kiểm tra cấu trúc, không kiểm tra id) | |
 | D32 | Docker | `node:22-alpine` + pnpm; compose gồm postgres:17 và web:3000; web tự migrate và seed khi khởi động; có `host.docker.internal` cho Ollama | Không cần file `.env` |
+| D33 | Đồng hồ giả lập | Lưu `clockOffsetMs` = mốc giám khảo đặt − giờ thật; `now()` = giờ thật + offset, nên đồng hồ vẫn chạy tiếp | Tránh mọi sự kiện có cùng một timestamp |
+| D34 | Reset và API Key | Reset xoá mọi state trong DB (kể cả `llm_calls`, nên xuất log trước khi Reset) và sinh `run_id` mới; **không** xoá API Key trong RAM (có nút xoá khoá riêng) | Giám khảo không phải nhập lại khoá sau mỗi lần Reset |
+| D35 | DB khi phát triển | Postgres riêng trong `docker-compose.yml` ở cổng 5434 (+ DB `gofind_test` cho test tích hợp); test tích hợp tự bỏ qua nếu không kết nối được DB | Không đụng tới DB khác trên máy |
 
 ## 3. Không dùng (cố ý)
 
