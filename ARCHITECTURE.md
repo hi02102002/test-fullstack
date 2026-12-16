@@ -286,7 +286,7 @@ Chỉ S1 và S8 gọi model. Kế hoạch JSON đầy đủ ở **Phụ lục A*
 | 8 | Prefix cố định | System prompt và schema bất biến đặt đầu → provider có thể cache | Tuỳ provider (ghi `cached_input_tokens`) |
 | 9 | Dừng sớm | Bước đã đủ `done_when` thì dừng; vượt 80% ngân sách thì writer dùng template | Chặn trần chi phí |
 
-**Ước tính nhiệm vụ mẫu:** NLU khoảng 700 in / 150 out, writer khoảng 300 in / 120 out, tổng **khoảng 1.3k token, 2 lần gọi**.
+**Đo thật nhiệm vụ mẫu** (chib/deepseek-v4.1-flash, Phụ lục B): NLU 1.086 vào / 82 ra, writer 538 vào (512 cached) / 135 ra, tổng **1.841 token, 2 lần gọi**. Câu ngắn như "Có căn nào mới không?" và "Căn thứ 2 đi" tốn 0 token.
 
 **Đánh đổi và ngưỡng bảo vệ chất lượng:**
 - Regex hiểu sai câu ngắn → chỉ đi đường regex khi khớp **toàn câu** theo mẫu đóng; còn lại đều qua NLU.
@@ -522,31 +522,39 @@ Giả sử đồng hồ giả lập là thứ 4, 2026-12-16 10:00 +07:00. Plan k
 }
 ```
 
-## Phụ lục B: Nhật ký token mẫu
+## Phụ lục B: Nhật ký token mẫu (chạy thật)
 
-> Mẫu minh hoạ cấu trúc. **Sẽ thay bằng file export từ lần chạy thật** (`docs/sample-run.json`) trước khi nộp.
+File đầy đủ: [docs/sample-run.json](docs/sample-run.json). Xuất bằng nút "Xuất nhật ký JSON", đúng định dạng đề (có thêm trường, không bớt). Model `chib/deepseek-v4.1-flash` qua endpoint tương thích OpenAI, đồng hồ giả lập thứ 4 16/12/2026 10:00, bộ dữ liệu mẫu 24 tin.
+
+| task | Câu của người dùng | Lần gọi model | Token (vào / ra / cached) | Kết quả |
+|---|---|---|---|---|
+| T1 | Nhiệm vụ mẫu (tìm, top 3, so sánh quãng đường tới quận 1, đặt lịch thứ 7 này, soạn tin) | 2 (nlu + writer) | 1.624 / 217 / 512 = **1.841** | Top 3 + bảng so sánh + thẻ xác nhận; sửa trên thẻ (bật gửi tin) → token mới → xác nhận → 1 booking + 1 tin nhắn mô phỏng |
+| T2 | Phiên mới: "Có căn nào mới không?" | 0 | 0 | Nhớ Brief qua phiên, liệt kê tin chưa xem, không hỏi lại |
+| T3 | "Mình nghĩ lại rồi, ngân sách tối đa 15 triệu nha" rồi "tối đa 13 triệu" | 2 (nlu × 2) | 2.126 / 135 / 1.792 = **2.261** | Câu 1 có từ đổi ý → cập nhật thẳng; câu 2 mâu thuẫn → hỏi kèm cả hai giá trị |
+| T4 | "Căn thứ 2 đi" | 0 | 0 | Đường nhanh bằng code |
+
+Trích nguyên văn lần gọi đầu tiên trong file (T1, lượt 1, agent nlu):
 
 ```json
 {
-  "run_id": "2026-12-16-01",
-  "model": "<model>",
-  "provider_host": "<host>",
-  "tasks": [
-    {
-      "task_id": "T1",
-      "duration_ms": 0,
-      "plan": { "plan_id": "PL-…", "note": "xem Phụ lục A" },
-      "subtasks": [
-        { "id": "S1", "status": "done", "tokens_used": 0, "token_budget": 1450 },
-        { "id": "S8", "status": "done", "tokens_used": 0, "token_budget": 800 },
-        { "id": "S9", "status": "awaiting_confirmation", "tokens_used": 0, "token_budget": 0 }
-      ],
-      "calls": [
-        { "call_id": "c1", "turn": 1, "agent": "nlu", "subtask_id": "S1", "purpose": "understand", "input_tokens": 0, "cached_input_tokens": 0, "output_tokens": 0, "usage_source": "provider", "retry_of": null, "latency_ms": 0 },
-        { "call_id": "c2", "turn": 1, "agent": "writer", "subtask_id": "S8", "purpose": "draft_msg", "input_tokens": 0, "cached_input_tokens": 0, "output_tokens": 0, "usage_source": "provider", "retry_of": null, "latency_ms": 0 }
-      ],
-      "totals": { "calls": 2, "input_tokens": 0, "output_tokens": 0, "total_tokens": 0 }
-    }
-  ]
+  "call_id": "c_d3700b03-938",
+  "turn": 1,
+  "agent": "nlu",
+  "subtask_id": "S1",
+  "purpose": "understand",
+  "input_tokens": 1086,
+  "cached_input_tokens": 0,
+  "output_tokens": 82,
+  "usage_source": "provider",
+  "retry_of": null,
+  "latency_ms": 2018,
+  "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+  "model": "chib/deepseek-v4.1-flash",
+  "mode": "live",
+  "estimated": false,
+  "degraded": false,
+  "error": null
 }
 ```
+
+Số chính xác của từng lần gọi nằm trong file; bảng trên là tổng theo nhiệm vụ.

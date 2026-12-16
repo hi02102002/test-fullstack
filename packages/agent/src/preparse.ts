@@ -46,7 +46,7 @@ export type Cue =
 	| "select";
 
 const CORRECTION_RE =
-	/(đổi (thành|sang|lại)|thôi|sửa (lại|thành)|à không|chuyển sang|không phải|thay vì)/u;
+	/(đổi (thành|sang|lại)|đổi ý|nghĩ lại|thôi|sửa (lại|thành)|à không|chuyển sang|không phải|thay vì|giờ (lấy|tăng|giảm))/u;
 const WORD_NUM: Record<string, number> = {
 	một: 1,
 	nhất: 1,

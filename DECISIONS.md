@@ -46,6 +46,9 @@ Hai tiêu chí chấm nặng nhất (kế hoạch đủ chi tiết, ít token) k
 | D33 | Đồng hồ giả lập | Lưu `clockOffsetMs` = mốc giám khảo đặt − giờ thật; `now()` = giờ thật + offset, nên đồng hồ vẫn chạy tiếp | Tránh mọi sự kiện có cùng một timestamp |
 | D34 | Reset và API Key | Reset xoá mọi state trong DB (kể cả `llm_calls`, nên xuất log trước khi Reset) và sinh `run_id` mới; **không** xoá API Key trong RAM (có nút xoá khoá riêng) | Giám khảo không phải nhập lại khoá sau mỗi lần Reset |
 | D35 | DB khi phát triển | Postgres riêng trong `docker-compose.yml` ở cổng 5434 (+ DB `gofind_test` cho test tích hợp); test tích hợp tự bỏ qua nếu không kết nối được DB | Không đụng tới DB khác trên máy |
+| D36 | Model bỏ sót bước | Bước code nhận ra chắc chắn qua từ khoá (rank, distance, compare, slots, book_viewing, draft_msg) mà model không trả về thì code tự thêm vào plan, 0 token. Không tự thêm `send_msg` | Chạy thật: model bỏ `compare` dù user nói "so sánh quãng đường" |
+| D37 | Từ báo đổi ý | "nghĩ lại", "đổi ý", "đổi thành", "à không", "thôi"… → giá trị mới ghi đè giá trị đã chốt, không hỏi lại. Không có từ báo → hỏi mâu thuẫn kèm cả hai giá trị | Phân biệt người dùng tự sửa với mâu thuẫn thật |
+| D38 | Ngày đã chọn hết lịch | Không tự đặt sang ngày khác: hỏi một câu, kèm khung giờ thật gần nhất và căn khác còn lịch đúng ngày | Đổi điều user đã nói rõ ở hành động cam kết = phải hỏi trước |
 
 ## 3. Không dùng (cố ý)
 

@@ -73,6 +73,11 @@ describe("preparse", () => {
 	});
 
 	it("detects corrections", () => {
+		expect(
+			preparse("Mình nghĩ lại rồi, tối đa 15 triệu nha", ctx).correction,
+		).toBe(true);
+		expect(preparse("đổi ý, lấy Phú Nhuận thôi", ctx).correction).toBe(true);
+		expect(preparse("tối đa 15 triệu nha", ctx).correction).toBe(false);
 		const p = preparse("à không, đổi thành 15 triệu", ctx);
 		expect(p.patches[0]).toMatchObject({
 			key: "budget_max",

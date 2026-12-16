@@ -261,7 +261,7 @@ describe("live mode (BYOK) with a fake provider", () => {
 		tools?: { function: { name: string } }[];
 	};
 
-	function provider() {
+	function provider(nluSteps?: string[]) {
 		const bodies: Body[] = [];
 		const fake = vi.fn(
 			async (_url: string | URL | Request, init?: RequestInit) => {
@@ -275,7 +275,7 @@ describe("live mode (BYOK) with a fake provider", () => {
 								conf: 0.95,
 								patch: [],
 								refs: [],
-								steps: [
+								steps: nluSteps ?? [
 									"search",
 									"rank:3",
 									"distance:quận 1",
@@ -364,6 +364,27 @@ describe("live mode (BYOK) with a fake provider", () => {
 		);
 		const third = JSON.stringify(bodies[2]);
 		expect(third).not.toContain("đặt lịch xem căn tốt nhất");
+	});
+
+	it("steps the model forgets but the text clearly asks for are added by code", async () => {
+		setModelConfig({
+			baseURL: "https://api.example.com/v1",
+			model: "m",
+			apiKey: "sk-test-ABCDEFGH12345678",
+		});
+		// Model (thật) từng bỏ sót "compare" cho nhiệm vụ mẫu.
+		const { bodies } = provider([
+			"search",
+			"rank:3",
+			"slots",
+			"book_viewing",
+			"draft_msg",
+		]);
+		const r = await handleMessage(db, SAMPLE);
+		const steps = r.plan?.subtasks.map((t) => t.step) ?? [];
+		expect(steps).toEqual(expect.arrayContaining(["distance", "compare"]));
+		expect(r.comparison?.rows.length).toBe(3);
+		expect(bodies).toHaveLength(2);
 	});
 
 	it("choosing a slot reuses the draft: no extra model call", async () => {

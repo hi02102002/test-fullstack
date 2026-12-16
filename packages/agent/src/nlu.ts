@@ -283,6 +283,22 @@ export async function understand(input: NluInput): Promise<NluResult> {
 
 	// Model có thể bỏ sót bước mà code thấy rõ (vd có tiêu chí mới nhưng không có "search").
 	const steps = out.steps.length ? [...out.steps] : fallback.steps;
+	// Model đôi khi bỏ sót bước mà code nhận ra chắc chắn qua từ khoá (so sánh, quãng đường tới mốc,
+	// đặt lịch, soạn tin, N căn tốt nhất) → code bổ sung, 0 token. Không tự thêm send_msg: gửi tin luôn do user bật trên thẻ.
+	const MERGEABLE = [
+		"rank",
+		"distance",
+		"compare",
+		"slots",
+		"book_viewing",
+		"draft_msg",
+	];
+	const hasStep = (name: string) =>
+		steps.some((x) => x === name || x.startsWith(`${name}:`));
+	for (const s of fallback.steps) {
+		const name = s.split(":")[0] ?? "";
+		if (MERGEABLE.includes(name) && !hasStep(name)) steps.push(s);
+	}
 	const touchesSearch = [...p.patches, ...modelPatches].some((x) =>
 		isSearchKey(x.key),
 	);

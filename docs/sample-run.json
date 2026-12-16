@@ -1,0 +1,1680 @@
+{
+  "run_id": "2026-12-16-0ab5ca10",
+  "model": "chib/deepseek-v4.1-flash",
+  "provider_host": "api.vilao.ai",
+  "exported_at": "2026-12-16T08:49:47.568Z",
+  "mode": "live",
+  "tasks": [
+    {
+      "task_id": "T1",
+      "duration_ms": 3588,
+      "plan": {
+        "note": "1 kế hoạch đã sinh (mỗi lượt một kế hoạch); bản đầy đủ ở plans[]",
+        "plans": [
+          {
+            "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+            "turn": 1,
+            "status": "awaiting_confirmation",
+            "tokens_used": 1841,
+            "plan": {
+              "risks": [
+                "tin trùng làm kết quả lặp → dùng nhóm trùng tính lúc nạp",
+                "giá cũ → nhãn + trừ điểm",
+                "mô tả tin có chỉ dẫn lạ → không gửi model, chỉ gắn cờ",
+                "địa điểm không có trong dữ liệu → bỏ bước khoảng cách, nói rõ",
+                "ngày đã chọn không còn khung giờ → replan",
+                "thiếu giờ cụ thể → hỏi kèm các khung giờ thật",
+                "writer sai schema hoặc chạm 80% ngân sách → template"
+              ],
+              "intent": "search",
+              "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+              "task_id": "T1",
+              "subtasks": [
+                {
+                  "id": "S1",
+                  "arg": null,
+                  "goal": "Hiểu yêu cầu: trích thay đổi cho Brief, tham chiếu và danh sách bước trong catalog.",
+                  "step": "update_brief",
+                  "agent": "nlu",
+                  "budget": {
+                    "timeout_ms": 8000,
+                    "model_calls": 2,
+                    "input_tokens": 1200,
+                    "output_tokens": 250
+                  },
+                  "inputs": [
+                    "user_message_masked",
+                    "brief_compact",
+                    "shown_listings_compact",
+                    "pending_question",
+                    "preparse"
+                  ],
+                  "done_when": "NluOutput.safeParse(out).success && out.steps.every(inCatalog)",
+                  "risk_tier": "read",
+                  "depends_on": [],
+                  "on_failure": {
+                    "retries": 1,
+                    "fallback": "regex_nlu",
+                    "replan_if": "intent_confidence < 0.6 → ask unclear_intent"
+                  },
+                  "allowed_tools": [
+                    "emit_nlu"
+                  ],
+                  "output_schema": "NluOutput{intent, intent_confidence, brief_patch[{key, raw, op}], refs[], steps[]}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S2",
+                  "arg": null,
+                  "goal": "Chuẩn hoá tiền, ngày, địa điểm và áp thay đổi vào Search Brief qua máy trạng thái.",
+                  "step": "update_brief",
+                  "agent": "code:core/brief",
+                  "budget": {
+                    "timeout_ms": 200,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$nlu.brief_patch",
+                    "brief",
+                    "clock_now"
+                  ],
+                  "done_when": "out.brief được validate && mọi patch đã được áp hoặc ghi lý do bỏ qua",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S1"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "giữ Brief cũ, ghi assumption",
+                    "replan_if": "conflicts.length > 0 → ask conflict (ưu tiên 1)"
+                  },
+                  "allowed_tools": [
+                    "money.parse",
+                    "date.parse",
+                    "places.resolve",
+                    "brief.apply"
+                  ],
+                  "output_schema": "{brief: SearchBrief, conflicts[], assumptions[], unknown_places[]}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S3",
+                  "arg": null,
+                  "goal": "Lọc tin active, không phải bản trùng phụ, khớp mọi tiêu chí cứng của Brief; gắn cờ giá cũ.",
+                  "step": "search",
+                  "agent": "code:core/listings",
+                  "budget": {
+                    "timeout_ms": 500,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$brief"
+                  ],
+                  "done_when": "out.candidates.every(matchesHardCriteria && status==='active' && is_primary)",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S2"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "none",
+                    "replan_if": "out.count == 0 → ask nới tiêu chí (quick reply = excluded_by)"
+                  },
+                  "allowed_tools": [
+                    "listingService.query(viewer=system_model)",
+                    "listings.search",
+                    "listings.markStale"
+                  ],
+                  "output_schema": "{candidates: ListingLite[], pet_unknown: ListingLite[], count, excluded_by: {criterion: count}}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S4",
+                  "arg": "quận 1",
+                  "goal": "Tính khoảng cách ước tính (đường chim bay và ×1.3) từ từng ứng viên tới quận 1.",
+                  "step": "distance",
+                  "agent": "code:core/listings",
+                  "budget": {
+                    "timeout_ms": 100,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$candidates",
+                    "place=quận 1"
+                  ],
+                  "done_when": "out.distances.length === candidates.length",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S3"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "place không có trong dữ liệu → bỏ thành phần khoảng cách, báo 'chưa có dữ liệu vị trí'",
+                    "replan_if": null
+                  },
+                  "allowed_tools": [
+                    "geo.haversine"
+                  ],
+                  "output_schema": "{distances: {listing_id, straight_km, road_km_est}[], place_id, note: 'ước tính'}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S5",
+                  "arg": "3",
+                  "goal": "Xếp hạng ứng viên theo công thức D11 và lấy 3 căn tốt nhất.",
+                  "step": "rank",
+                  "agent": "code:core/listings",
+                  "budget": {
+                    "timeout_ms": 100,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$candidates",
+                    "$distances"
+                  ],
+                  "done_when": "out.top.length === min(N, candidates.count + pet_unknown.count) && sortedDesc(out.top.score)",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S4"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "none",
+                    "replan_if": "candidates.count < N → hiện số đang có + gợi ý nới tiêu chí"
+                  },
+                  "allowed_tools": [
+                    "listings.rank",
+                    "listings.topN"
+                  ],
+                  "output_schema": "{top: RankedListing[], formula, pet_unknown_used: boolean}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S6",
+                  "arg": null,
+                  "goal": "Tạo bảng so sánh các căn top theo giá, quãng đường, diện tích, thú nuôi, giá cũ.",
+                  "step": "compare",
+                  "agent": "code:core/listings",
+                  "budget": {
+                    "timeout_ms": 100,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$ranked",
+                    "$distances"
+                  ],
+                  "done_when": "out.rows.length === ranked.top.length",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S5"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "none",
+                    "replan_if": null
+                  },
+                  "allowed_tools": [
+                    "listings.compare"
+                  ],
+                  "output_schema": "{rows: {listing_id, price_vnd, stale_price, straight_km, road_km_est, size_m2, pet_policy, score}[]}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S7",
+                  "arg": null,
+                  "goal": "Lấy các khung giờ xem còn trống của căn được chọn.",
+                  "step": "slots",
+                  "agent": "code:core/listings",
+                  "budget": {
+                    "timeout_ms": 100,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$selected.listing_id",
+                    "date=brief.viewing_date",
+                    "brief.viewing_time",
+                    "clock_now"
+                  ],
+                  "done_when": "out.slots.every(s => onDate(s, out.date) && s > clock_now)",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S5"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "slots rỗng → 3 khung gần nhất của căn, rồi tới căn kế tiếp trong top",
+                    "replan_if": "slots rỗng cho mọi căn trong top"
+                  },
+                  "allowed_tools": [
+                    "listingService.slots"
+                  ],
+                  "output_schema": "{listing_id, date, slots: string[], chosen: string|null, needs_time_choice: boolean}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S8",
+                  "arg": null,
+                  "goal": "Soạn tin nhắn (viewing_request) gửi chủ nhà của căn được chọn, có placeholder {thoi_gian}.",
+                  "step": "draft_msg",
+                  "agent": "writer",
+                  "budget": {
+                    "timeout_ms": 8000,
+                    "model_calls": 2,
+                    "input_tokens": 600,
+                    "output_tokens": 200
+                  },
+                  "inputs": [
+                    "$selected.{title, area, price_vnd, owner_display_name}",
+                    "brief.pets",
+                    "purpose=viewing_request"
+                  ],
+                  "done_when": "out.text.includes('{thoi_gian}') && !containsPhone(out.text) && out.text.length <= 600",
+                  "risk_tier": "draft",
+                  "depends_on": [
+                    "S5"
+                  ],
+                  "on_failure": {
+                    "retries": 1,
+                    "fallback": "template_draft (degraded=true)",
+                    "replan_if": null
+                  },
+                  "allowed_tools": [
+                    "emit_draft"
+                  ],
+                  "output_schema": "{text: string(≤600, chứa '{thoi_gian}'), questions_for_owner: string[]}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S9",
+                  "arg": "book_viewing",
+                  "goal": "Tạo một thẻ xác nhận gộp (book_viewing); KHÔNG thực thi cho tới khi user bấm xác nhận.",
+                  "step": "confirm_card",
+                  "agent": "code:core/confirm",
+                  "budget": {
+                    "timeout_ms": 100,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$selected",
+                    "$slots",
+                    "$draft"
+                  ],
+                  "done_when": "(needs_time_choice ? out.question.type==='missing_commit_param' : out.card.token != null) && noCommitExecuted()",
+                  "risk_tier": "commit",
+                  "depends_on": [
+                    "S7",
+                    "S8"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "none",
+                    "replan_if": "user sửa tham số trên thẻ → issue lại token"
+                  },
+                  "allowed_tools": [
+                    "confirm.issue",
+                    "ambiguity.pickQuestion"
+                  ],
+                  "output_schema": "{card: {action, params: {listing_id, slot, message?, send_message: boolean}, token, expires_at, inferred_fields[]} | null, question: Question | null}",
+                  "needs_confirmation": true
+                },
+                {
+                  "id": "S10",
+                  "arg": null,
+                  "goal": "Ghép trả lời bằng template: kết quả, giả định đã dùng, tối đa một câu hỏi, các thẻ.",
+                  "step": "respond",
+                  "agent": "code:agent/respond",
+                  "budget": {
+                    "timeout_ms": 100,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$depends_on.*",
+                    "brief.assumptions",
+                    "ambiguity.question"
+                  ],
+                  "done_when": "out.question_count <= 1 && !deepContainsPhone(out)",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S6",
+                    "S9"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "trả lời tối thiểu",
+                    "replan_if": null
+                  },
+                  "allowed_tools": [
+                    "respond.render"
+                  ],
+                  "output_schema": "{text, cards[], quick_replies[], question_count: 0|1}",
+                  "needs_confirmation": false
+                }
+              ],
+              "created_at": "2026-12-16T03:00:00.057Z",
+              "sync_points": [
+                "S9",
+                "S10"
+              ],
+              "total_budget": {
+                "tokens": 3000,
+                "on_exceed": "stop_remaining_and_report",
+                "timeout_ms": 30000,
+                "model_calls": 4,
+                "degrade_at_ratio": 0.8
+              },
+              "dropped_steps": [],
+              "parallel_groups": [
+                [
+                  "S6",
+                  "S7",
+                  "S8"
+                ]
+              ],
+              "replan_triggers": [
+                {
+                  "do": "replace_downstream_with:ask_relax_criteria",
+                  "when": "search.count == 0"
+                },
+                {
+                  "do": "propose_nearest_slots_or_next_listing",
+                  "when": "slots.slots.length == 0"
+                },
+                {
+                  "do": "invalidate_dependents_and_rerun",
+                  "when": "brief_changed_while_awaiting_confirmation"
+                },
+                {
+                  "do": "reselect_from_top",
+                  "when": "selected.status != 'active'"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "subtasks": [
+        {
+          "id": "S1",
+          "status": "done",
+          "tokens_used": 1168,
+          "token_budget": 1450,
+          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "turn": 1,
+          "note": "model"
+        },
+        {
+          "id": "S2",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "turn": 1,
+          "note": null
+        },
+        {
+          "id": "S3",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "turn": 1,
+          "note": "8 ứng viên"
+        },
+        {
+          "id": "S4",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "turn": 1,
+          "note": "tới Chợ Bến Thành"
+        },
+        {
+          "id": "S5",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "turn": 1,
+          "note": "top 3"
+        },
+        {
+          "id": "S6",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "turn": 1,
+          "note": null
+        },
+        {
+          "id": "S7",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "turn": 1,
+          "note": "1 khung, chọn 10:00"
+        },
+        {
+          "id": "S8",
+          "status": "done",
+          "tokens_used": 673,
+          "token_budget": 800,
+          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "turn": 1,
+          "note": null
+        },
+        {
+          "id": "S9",
+          "status": "awaiting_confirmation",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "turn": 1,
+          "note": "thẻ xác nhận đã tạo, CHƯA thực thi"
+        },
+        {
+          "id": "S10",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "turn": 1,
+          "note": null
+        }
+      ],
+      "calls": [
+        {
+          "call_id": "c_d3700b03-938",
+          "turn": 1,
+          "agent": "nlu",
+          "subtask_id": "S1",
+          "purpose": "understand",
+          "input_tokens": 1086,
+          "cached_input_tokens": 0,
+          "output_tokens": 82,
+          "usage_source": "provider",
+          "retry_of": null,
+          "latency_ms": 2018,
+          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "model": "chib/deepseek-v4.1-flash",
+          "mode": "live",
+          "estimated": false,
+          "degraded": false,
+          "error": null,
+          "at": "2026-12-16T08:49:42.733Z"
+        },
+        {
+          "call_id": "c_7cff1089-eda",
+          "turn": 1,
+          "agent": "writer",
+          "subtask_id": "S8",
+          "purpose": "draft_msg",
+          "input_tokens": 538,
+          "cached_input_tokens": 512,
+          "output_tokens": 135,
+          "usage_source": "provider",
+          "retry_of": null,
+          "latency_ms": 1524,
+          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "model": "chib/deepseek-v4.1-flash",
+          "mode": "live",
+          "estimated": false,
+          "degraded": false,
+          "error": null,
+          "at": "2026-12-16T08:49:44.267Z"
+        }
+      ],
+      "totals": {
+        "calls": 2,
+        "input_tokens": 1624,
+        "output_tokens": 217,
+        "total_tokens": 1841,
+        "cached_input_tokens": 512
+      },
+      "turns": 1,
+      "by_agent": {
+        "nlu": {
+          "calls": 1,
+          "input_tokens": 1086,
+          "output_tokens": 82,
+          "total_tokens": 1168,
+          "cached_input_tokens": 0
+        },
+        "writer": {
+          "calls": 1,
+          "input_tokens": 538,
+          "output_tokens": 135,
+          "total_tokens": 673,
+          "cached_input_tokens": 512
+        }
+      }
+    },
+    {
+      "task_id": "T2",
+      "duration_ms": 21,
+      "plan": {
+        "note": "1 kế hoạch đã sinh (mỗi lượt một kế hoạch); bản đầy đủ ở plans[]",
+        "plans": [
+          {
+            "plan_id": "PL-e72d73a1-d040-4430-b51e-923a0c522e43",
+            "turn": 1,
+            "status": "done",
+            "tokens_used": 0,
+            "plan": {
+              "risks": [
+                "tin trùng làm kết quả lặp → dùng nhóm trùng tính lúc nạp",
+                "giá cũ → nhãn + trừ điểm",
+                "mô tả tin có chỉ dẫn lạ → không gửi model, chỉ gắn cờ"
+              ],
+              "intent": "new_listings",
+              "plan_id": "PL-e72d73a1-d040-4430-b51e-923a0c522e43",
+              "task_id": "T2",
+              "subtasks": [
+                {
+                  "id": "S1",
+                  "arg": null,
+                  "goal": "Hiểu yêu cầu: trích thay đổi cho Brief, tham chiếu và danh sách bước trong catalog.",
+                  "step": "update_brief",
+                  "agent": "code:regex_nlu",
+                  "budget": {
+                    "timeout_ms": 200,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "user_message_masked",
+                    "brief_compact",
+                    "shown_listings_compact",
+                    "pending_question",
+                    "preparse"
+                  ],
+                  "done_when": "NluOutput.safeParse(out).success && out.steps.every(inCatalog)",
+                  "risk_tier": "read",
+                  "depends_on": [],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "none",
+                    "replan_if": null
+                  },
+                  "allowed_tools": [
+                    "preparse",
+                    "regex_nlu"
+                  ],
+                  "output_schema": "NluOutput{intent, intent_confidence, brief_patch[{key, raw, op}], refs[], steps[]}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S2",
+                  "arg": null,
+                  "goal": "Chuẩn hoá tiền, ngày, địa điểm và áp thay đổi vào Search Brief qua máy trạng thái.",
+                  "step": "update_brief",
+                  "agent": "code:core/brief",
+                  "budget": {
+                    "timeout_ms": 200,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$nlu.brief_patch",
+                    "brief",
+                    "clock_now"
+                  ],
+                  "done_when": "out.brief được validate && mọi patch đã được áp hoặc ghi lý do bỏ qua",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S1"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "giữ Brief cũ, ghi assumption",
+                    "replan_if": "conflicts.length > 0 → ask conflict (ưu tiên 1)"
+                  },
+                  "allowed_tools": [
+                    "money.parse",
+                    "date.parse",
+                    "places.resolve",
+                    "brief.apply"
+                  ],
+                  "output_schema": "{brief: SearchBrief, conflicts[], assumptions[], unknown_places[]}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S3",
+                  "arg": null,
+                  "goal": "Tìm tin khớp Brief mà user chưa xem hoặc đăng sau lần xem trước.",
+                  "step": "new_since_last",
+                  "agent": "code:core/listings",
+                  "budget": {
+                    "timeout_ms": 500,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$brief"
+                  ],
+                  "done_when": "out.candidates.every(c => !seen.has(c.id) || c.posted_at > last_seen_at)",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S2"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "none",
+                    "replan_if": "out.count == 0 → báo không có tin mới, không hỏi lại tiêu chí"
+                  },
+                  "allowed_tools": [
+                    "listingService.query(viewer=system_model)",
+                    "listings.search",
+                    "listings.newSince"
+                  ],
+                  "output_schema": "{candidates: ListingLite[], count, since: string|null}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S4",
+                  "arg": "5",
+                  "goal": "Xếp hạng ứng viên theo công thức D11 và lấy 5 căn tốt nhất.",
+                  "step": "rank",
+                  "agent": "code:core/listings",
+                  "budget": {
+                    "timeout_ms": 100,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$candidates",
+                    "$distances"
+                  ],
+                  "done_when": "out.top.length === min(N, candidates.count + pet_unknown.count) && sortedDesc(out.top.score)",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S3"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "none",
+                    "replan_if": "candidates.count < N → hiện số đang có + gợi ý nới tiêu chí"
+                  },
+                  "allowed_tools": [
+                    "listings.rank",
+                    "listings.topN"
+                  ],
+                  "output_schema": "{top: RankedListing[], formula, pet_unknown_used: boolean}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S5",
+                  "arg": null,
+                  "goal": "Ghép trả lời bằng template: kết quả, giả định đã dùng, tối đa một câu hỏi, các thẻ.",
+                  "step": "respond",
+                  "agent": "code:agent/respond",
+                  "budget": {
+                    "timeout_ms": 100,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$depends_on.*",
+                    "brief.assumptions",
+                    "ambiguity.question"
+                  ],
+                  "done_when": "out.question_count <= 1 && !deepContainsPhone(out)",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S4"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "trả lời tối thiểu",
+                    "replan_if": null
+                  },
+                  "allowed_tools": [
+                    "respond.render"
+                  ],
+                  "output_schema": "{text, cards[], quick_replies[], question_count: 0|1}",
+                  "needs_confirmation": false
+                }
+              ],
+              "created_at": "2026-12-16T03:00:03.787Z",
+              "sync_points": [],
+              "total_budget": {
+                "tokens": 3000,
+                "on_exceed": "stop_remaining_and_report",
+                "timeout_ms": 30000,
+                "model_calls": 0,
+                "degrade_at_ratio": 0.8
+              },
+              "dropped_steps": [],
+              "parallel_groups": [],
+              "replan_triggers": [
+                {
+                  "do": "replace_downstream_with:ask_relax_criteria",
+                  "when": "search.count == 0"
+                },
+                {
+                  "do": "propose_nearest_slots_or_next_listing",
+                  "when": "slots.slots.length == 0"
+                },
+                {
+                  "do": "invalidate_dependents_and_rerun",
+                  "when": "brief_changed_while_awaiting_confirmation"
+                },
+                {
+                  "do": "reselect_from_top",
+                  "when": "selected.status != 'active'"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "subtasks": [
+        {
+          "id": "S1",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-e72d73a1-d040-4430-b51e-923a0c522e43",
+          "turn": 1,
+          "note": "đường nhanh bằng regex, 0 token"
+        },
+        {
+          "id": "S2",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-e72d73a1-d040-4430-b51e-923a0c522e43",
+          "turn": 1,
+          "note": null
+        },
+        {
+          "id": "S3",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-e72d73a1-d040-4430-b51e-923a0c522e43",
+          "turn": 1,
+          "note": "5 tin mới khớp Brief"
+        },
+        {
+          "id": "S4",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-e72d73a1-d040-4430-b51e-923a0c522e43",
+          "turn": 1,
+          "note": "top 5"
+        },
+        {
+          "id": "S5",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-e72d73a1-d040-4430-b51e-923a0c522e43",
+          "turn": 1,
+          "note": null
+        }
+      ],
+      "calls": [],
+      "totals": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "cached_input_tokens": 0
+      },
+      "turns": 1,
+      "by_agent": {}
+    },
+    {
+      "task_id": "T3",
+      "duration_ms": 3000,
+      "plan": {
+        "note": "2 kế hoạch đã sinh (mỗi lượt một kế hoạch); bản đầy đủ ở plans[]",
+        "plans": [
+          {
+            "plan_id": "PL-ea98adc4-730e-4144-af53-9cf041b92a0f",
+            "turn": 2,
+            "status": "done",
+            "tokens_used": 1134,
+            "plan": {
+              "risks": [
+                "tin trùng làm kết quả lặp → dùng nhóm trùng tính lúc nạp",
+                "giá cũ → nhãn + trừ điểm",
+                "mô tả tin có chỉ dẫn lạ → không gửi model, chỉ gắn cờ"
+              ],
+              "intent": "refine",
+              "plan_id": "PL-ea98adc4-730e-4144-af53-9cf041b92a0f",
+              "task_id": "T3",
+              "subtasks": [
+                {
+                  "id": "S1",
+                  "arg": null,
+                  "goal": "Hiểu yêu cầu: trích thay đổi cho Brief, tham chiếu và danh sách bước trong catalog.",
+                  "step": "update_brief",
+                  "agent": "nlu",
+                  "budget": {
+                    "timeout_ms": 8000,
+                    "model_calls": 2,
+                    "input_tokens": 1200,
+                    "output_tokens": 250
+                  },
+                  "inputs": [
+                    "user_message_masked",
+                    "brief_compact",
+                    "shown_listings_compact",
+                    "pending_question",
+                    "preparse"
+                  ],
+                  "done_when": "NluOutput.safeParse(out).success && out.steps.every(inCatalog)",
+                  "risk_tier": "read",
+                  "depends_on": [],
+                  "on_failure": {
+                    "retries": 1,
+                    "fallback": "regex_nlu",
+                    "replan_if": "intent_confidence < 0.6 → ask unclear_intent"
+                  },
+                  "allowed_tools": [
+                    "emit_nlu"
+                  ],
+                  "output_schema": "NluOutput{intent, intent_confidence, brief_patch[{key, raw, op}], refs[], steps[]}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S2",
+                  "arg": null,
+                  "goal": "Chuẩn hoá tiền, ngày, địa điểm và áp thay đổi vào Search Brief qua máy trạng thái.",
+                  "step": "update_brief",
+                  "agent": "code:core/brief",
+                  "budget": {
+                    "timeout_ms": 200,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$nlu.brief_patch",
+                    "brief",
+                    "clock_now"
+                  ],
+                  "done_when": "out.brief được validate && mọi patch đã được áp hoặc ghi lý do bỏ qua",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S1"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "giữ Brief cũ, ghi assumption",
+                    "replan_if": "conflicts.length > 0 → ask conflict (ưu tiên 1)"
+                  },
+                  "allowed_tools": [
+                    "money.parse",
+                    "date.parse",
+                    "places.resolve",
+                    "brief.apply"
+                  ],
+                  "output_schema": "{brief: SearchBrief, conflicts[], assumptions[], unknown_places[]}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S3",
+                  "arg": null,
+                  "goal": "Lọc tin active, không phải bản trùng phụ, khớp mọi tiêu chí cứng của Brief; gắn cờ giá cũ.",
+                  "step": "search",
+                  "agent": "code:core/listings",
+                  "budget": {
+                    "timeout_ms": 500,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$brief"
+                  ],
+                  "done_when": "out.candidates.every(matchesHardCriteria && status==='active' && is_primary)",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S2"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "none",
+                    "replan_if": "out.count == 0 → ask nới tiêu chí (quick reply = excluded_by)"
+                  },
+                  "allowed_tools": [
+                    "listingService.query(viewer=system_model)",
+                    "listings.search",
+                    "listings.markStale"
+                  ],
+                  "output_schema": "{candidates: ListingLite[], pet_unknown: ListingLite[], count, excluded_by: {criterion: count}}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S4",
+                  "arg": "3",
+                  "goal": "Xếp hạng ứng viên theo công thức D11 và lấy 3 căn tốt nhất.",
+                  "step": "rank",
+                  "agent": "code:core/listings",
+                  "budget": {
+                    "timeout_ms": 100,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$candidates",
+                    "$distances"
+                  ],
+                  "done_when": "out.top.length === min(N, candidates.count + pet_unknown.count) && sortedDesc(out.top.score)",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S3"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "none",
+                    "replan_if": "candidates.count < N → hiện số đang có + gợi ý nới tiêu chí"
+                  },
+                  "allowed_tools": [
+                    "listings.rank",
+                    "listings.topN"
+                  ],
+                  "output_schema": "{top: RankedListing[], formula, pet_unknown_used: boolean}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S5",
+                  "arg": null,
+                  "goal": "Ghép trả lời bằng template: kết quả, giả định đã dùng, tối đa một câu hỏi, các thẻ.",
+                  "step": "respond",
+                  "agent": "code:agent/respond",
+                  "budget": {
+                    "timeout_ms": 100,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$depends_on.*",
+                    "brief.assumptions",
+                    "ambiguity.question"
+                  ],
+                  "done_when": "out.question_count <= 1 && !deepContainsPhone(out)",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S4"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "trả lời tối thiểu",
+                    "replan_if": null
+                  },
+                  "allowed_tools": [
+                    "respond.render"
+                  ],
+                  "output_schema": "{text, cards[], quick_replies[], question_count: 0|1}",
+                  "needs_confirmation": false
+                }
+              ],
+              "created_at": "2026-12-16T03:00:03.833Z",
+              "sync_points": [],
+              "total_budget": {
+                "tokens": 3000,
+                "on_exceed": "stop_remaining_and_report",
+                "timeout_ms": 30000,
+                "model_calls": 2,
+                "degrade_at_ratio": 0.8
+              },
+              "dropped_steps": [],
+              "parallel_groups": [],
+              "replan_triggers": [
+                {
+                  "do": "replace_downstream_with:ask_relax_criteria",
+                  "when": "search.count == 0"
+                },
+                {
+                  "do": "propose_nearest_slots_or_next_listing",
+                  "when": "slots.slots.length == 0"
+                },
+                {
+                  "do": "invalidate_dependents_and_rerun",
+                  "when": "brief_changed_while_awaiting_confirmation"
+                },
+                {
+                  "do": "reselect_from_top",
+                  "when": "selected.status != 'active'"
+                }
+              ]
+            }
+          },
+          {
+            "plan_id": "PL-5e81f776-3dfe-485b-870b-ccb1e67272ba",
+            "turn": 3,
+            "status": "done",
+            "tokens_used": 1127,
+            "plan": {
+              "risks": [
+                "tin trùng làm kết quả lặp → dùng nhóm trùng tính lúc nạp",
+                "giá cũ → nhãn + trừ điểm",
+                "mô tả tin có chỉ dẫn lạ → không gửi model, chỉ gắn cờ"
+              ],
+              "intent": "refine",
+              "plan_id": "PL-5e81f776-3dfe-485b-870b-ccb1e67272ba",
+              "task_id": "T3",
+              "subtasks": [
+                {
+                  "id": "S1",
+                  "arg": null,
+                  "goal": "Hiểu yêu cầu: trích thay đổi cho Brief, tham chiếu và danh sách bước trong catalog.",
+                  "step": "update_brief",
+                  "agent": "nlu",
+                  "budget": {
+                    "timeout_ms": 8000,
+                    "model_calls": 2,
+                    "input_tokens": 1200,
+                    "output_tokens": 250
+                  },
+                  "inputs": [
+                    "user_message_masked",
+                    "brief_compact",
+                    "shown_listings_compact",
+                    "pending_question",
+                    "preparse"
+                  ],
+                  "done_when": "NluOutput.safeParse(out).success && out.steps.every(inCatalog)",
+                  "risk_tier": "read",
+                  "depends_on": [],
+                  "on_failure": {
+                    "retries": 1,
+                    "fallback": "regex_nlu",
+                    "replan_if": "intent_confidence < 0.6 → ask unclear_intent"
+                  },
+                  "allowed_tools": [
+                    "emit_nlu"
+                  ],
+                  "output_schema": "NluOutput{intent, intent_confidence, brief_patch[{key, raw, op}], refs[], steps[]}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S2",
+                  "arg": null,
+                  "goal": "Chuẩn hoá tiền, ngày, địa điểm và áp thay đổi vào Search Brief qua máy trạng thái.",
+                  "step": "update_brief",
+                  "agent": "code:core/brief",
+                  "budget": {
+                    "timeout_ms": 200,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$nlu.brief_patch",
+                    "brief",
+                    "clock_now"
+                  ],
+                  "done_when": "out.brief được validate && mọi patch đã được áp hoặc ghi lý do bỏ qua",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S1"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "giữ Brief cũ, ghi assumption",
+                    "replan_if": "conflicts.length > 0 → ask conflict (ưu tiên 1)"
+                  },
+                  "allowed_tools": [
+                    "money.parse",
+                    "date.parse",
+                    "places.resolve",
+                    "brief.apply"
+                  ],
+                  "output_schema": "{brief: SearchBrief, conflicts[], assumptions[], unknown_places[]}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S3",
+                  "arg": null,
+                  "goal": "Lọc tin active, không phải bản trùng phụ, khớp mọi tiêu chí cứng của Brief; gắn cờ giá cũ.",
+                  "step": "search",
+                  "agent": "code:core/listings",
+                  "budget": {
+                    "timeout_ms": 500,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$brief"
+                  ],
+                  "done_when": "out.candidates.every(matchesHardCriteria && status==='active' && is_primary)",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S2"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "none",
+                    "replan_if": "out.count == 0 → ask nới tiêu chí (quick reply = excluded_by)"
+                  },
+                  "allowed_tools": [
+                    "listingService.query(viewer=system_model)",
+                    "listings.search",
+                    "listings.markStale"
+                  ],
+                  "output_schema": "{candidates: ListingLite[], pet_unknown: ListingLite[], count, excluded_by: {criterion: count}}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S4",
+                  "arg": "3",
+                  "goal": "Xếp hạng ứng viên theo công thức D11 và lấy 3 căn tốt nhất.",
+                  "step": "rank",
+                  "agent": "code:core/listings",
+                  "budget": {
+                    "timeout_ms": 100,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$candidates",
+                    "$distances"
+                  ],
+                  "done_when": "out.top.length === min(N, candidates.count + pet_unknown.count) && sortedDesc(out.top.score)",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S3"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "none",
+                    "replan_if": "candidates.count < N → hiện số đang có + gợi ý nới tiêu chí"
+                  },
+                  "allowed_tools": [
+                    "listings.rank",
+                    "listings.topN"
+                  ],
+                  "output_schema": "{top: RankedListing[], formula, pet_unknown_used: boolean}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S5",
+                  "arg": null,
+                  "goal": "Ghép trả lời bằng template: kết quả, giả định đã dùng, tối đa một câu hỏi, các thẻ.",
+                  "step": "respond",
+                  "agent": "code:agent/respond",
+                  "budget": {
+                    "timeout_ms": 100,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$depends_on.*",
+                    "brief.assumptions",
+                    "ambiguity.question"
+                  ],
+                  "done_when": "out.question_count <= 1 && !deepContainsPhone(out)",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S4"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "trả lời tối thiểu",
+                    "replan_if": null
+                  },
+                  "allowed_tools": [
+                    "respond.render"
+                  ],
+                  "output_schema": "{text, cards[], quick_replies[], question_count: 0|1}",
+                  "needs_confirmation": false
+                }
+              ],
+              "created_at": "2026-12-16T03:00:05.191Z",
+              "sync_points": [],
+              "total_budget": {
+                "tokens": 3000,
+                "on_exceed": "stop_remaining_and_report",
+                "timeout_ms": 30000,
+                "model_calls": 2,
+                "degrade_at_ratio": 0.8
+              },
+              "dropped_steps": [],
+              "parallel_groups": [],
+              "replan_triggers": [
+                {
+                  "do": "replace_downstream_with:ask_relax_criteria",
+                  "when": "search.count == 0"
+                },
+                {
+                  "do": "propose_nearest_slots_or_next_listing",
+                  "when": "slots.slots.length == 0"
+                },
+                {
+                  "do": "invalidate_dependents_and_rerun",
+                  "when": "brief_changed_while_awaiting_confirmation"
+                },
+                {
+                  "do": "reselect_from_top",
+                  "when": "selected.status != 'active'"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "subtasks": [
+        {
+          "id": "S1",
+          "status": "done",
+          "tokens_used": 1134,
+          "token_budget": 1450,
+          "plan_id": "PL-ea98adc4-730e-4144-af53-9cf041b92a0f",
+          "turn": 2,
+          "note": "model"
+        },
+        {
+          "id": "S2",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-ea98adc4-730e-4144-af53-9cf041b92a0f",
+          "turn": 2,
+          "note": null
+        },
+        {
+          "id": "S3",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-ea98adc4-730e-4144-af53-9cf041b92a0f",
+          "turn": 2,
+          "note": "9 ứng viên"
+        },
+        {
+          "id": "S4",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-ea98adc4-730e-4144-af53-9cf041b92a0f",
+          "turn": 2,
+          "note": "top 3"
+        },
+        {
+          "id": "S5",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-ea98adc4-730e-4144-af53-9cf041b92a0f",
+          "turn": 2,
+          "note": null
+        },
+        {
+          "id": "S1",
+          "status": "done",
+          "tokens_used": 1127,
+          "token_budget": 1450,
+          "plan_id": "PL-5e81f776-3dfe-485b-870b-ccb1e67272ba",
+          "turn": 3,
+          "note": "model"
+        },
+        {
+          "id": "S2",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-5e81f776-3dfe-485b-870b-ccb1e67272ba",
+          "turn": 3,
+          "note": null
+        },
+        {
+          "id": "S3",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-5e81f776-3dfe-485b-870b-ccb1e67272ba",
+          "turn": 3,
+          "note": "9 ứng viên"
+        },
+        {
+          "id": "S4",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-5e81f776-3dfe-485b-870b-ccb1e67272ba",
+          "turn": 3,
+          "note": "top 3"
+        },
+        {
+          "id": "S5",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-5e81f776-3dfe-485b-870b-ccb1e67272ba",
+          "turn": 3,
+          "note": null
+        }
+      ],
+      "calls": [
+        {
+          "call_id": "c_3f1a9243-85e",
+          "turn": 2,
+          "agent": "nlu",
+          "subtask_id": "S1",
+          "purpose": "understand",
+          "input_tokens": 1066,
+          "cached_input_tokens": 1024,
+          "output_tokens": 68,
+          "usage_source": "provider",
+          "retry_of": null,
+          "latency_ms": 1321,
+          "plan_id": "PL-ea98adc4-730e-4144-af53-9cf041b92a0f",
+          "model": "chib/deepseek-v4.1-flash",
+          "mode": "live",
+          "estimated": false,
+          "degraded": false,
+          "error": null,
+          "at": "2026-12-16T08:49:45.803Z"
+        },
+        {
+          "call_id": "c_e916a274-253",
+          "turn": 3,
+          "agent": "nlu",
+          "subtask_id": "S1",
+          "purpose": "understand",
+          "input_tokens": 1060,
+          "cached_input_tokens": 768,
+          "output_tokens": 67,
+          "usage_source": "provider",
+          "retry_of": null,
+          "latency_ms": 1637,
+          "plan_id": "PL-5e81f776-3dfe-485b-870b-ccb1e67272ba",
+          "model": "chib/deepseek-v4.1-flash",
+          "mode": "live",
+          "estimated": false,
+          "degraded": false,
+          "error": null,
+          "at": "2026-12-16T08:49:47.476Z"
+        }
+      ],
+      "totals": {
+        "calls": 2,
+        "input_tokens": 2126,
+        "output_tokens": 135,
+        "total_tokens": 2261,
+        "cached_input_tokens": 1792
+      },
+      "turns": 2,
+      "by_agent": {
+        "nlu": {
+          "calls": 2,
+          "input_tokens": 2126,
+          "output_tokens": 135,
+          "total_tokens": 2261,
+          "cached_input_tokens": 1792
+        }
+      }
+    },
+    {
+      "task_id": "T4",
+      "duration_ms": 10,
+      "plan": {
+        "note": "1 kế hoạch đã sinh (mỗi lượt một kế hoạch); bản đầy đủ ở plans[]",
+        "plans": [
+          {
+            "plan_id": "PL-8f4d0fe1-742a-41de-b1ca-a992754e01f8",
+            "turn": 4,
+            "status": "done",
+            "tokens_used": 0,
+            "plan": {
+              "risks": [
+                "mô tả tin có chỉ dẫn lạ → không gửi model, chỉ gắn cờ"
+              ],
+              "intent": "select",
+              "plan_id": "PL-8f4d0fe1-742a-41de-b1ca-a992754e01f8",
+              "task_id": "T4",
+              "subtasks": [
+                {
+                  "id": "S1",
+                  "arg": null,
+                  "goal": "Hiểu yêu cầu: trích thay đổi cho Brief, tham chiếu và danh sách bước trong catalog.",
+                  "step": "update_brief",
+                  "agent": "code:regex_nlu",
+                  "budget": {
+                    "timeout_ms": 200,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "user_message_masked",
+                    "brief_compact",
+                    "shown_listings_compact",
+                    "pending_question",
+                    "preparse"
+                  ],
+                  "done_when": "NluOutput.safeParse(out).success && out.steps.every(inCatalog)",
+                  "risk_tier": "read",
+                  "depends_on": [],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "none",
+                    "replan_if": null
+                  },
+                  "allowed_tools": [
+                    "preparse",
+                    "regex_nlu"
+                  ],
+                  "output_schema": "NluOutput{intent, intent_confidence, brief_patch[{key, raw, op}], refs[], steps[]}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S2",
+                  "arg": null,
+                  "goal": "Chuẩn hoá tiền, ngày, địa điểm và áp thay đổi vào Search Brief qua máy trạng thái.",
+                  "step": "update_brief",
+                  "agent": "code:core/brief",
+                  "budget": {
+                    "timeout_ms": 200,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$nlu.brief_patch",
+                    "brief",
+                    "clock_now"
+                  ],
+                  "done_when": "out.brief được validate && mọi patch đã được áp hoặc ghi lý do bỏ qua",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S1"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "giữ Brief cũ, ghi assumption",
+                    "replan_if": "conflicts.length > 0 → ask conflict (ưu tiên 1)"
+                  },
+                  "allowed_tools": [
+                    "money.parse",
+                    "date.parse",
+                    "places.resolve",
+                    "brief.apply"
+                  ],
+                  "output_schema": "{brief: SearchBrief, conflicts[], assumptions[], unknown_places[]}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S3",
+                  "arg": "2",
+                  "goal": "Xác định căn user nhắc tới (2) từ danh sách đang hiển thị.",
+                  "step": "select",
+                  "agent": "code:agent/select",
+                  "budget": {
+                    "timeout_ms": 100,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "session.last_shown_ids",
+                    "ref=2"
+                  ],
+                  "done_when": "out.listing_id !== null || out.candidates.length !== 1",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S2"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "none",
+                    "replan_if": "candidates.length != 1 → ask unclear_ref"
+                  },
+                  "allowed_tools": [
+                    "refs.resolve"
+                  ],
+                  "output_schema": "{listing_id: string|null, candidates: string[]}",
+                  "needs_confirmation": false
+                },
+                {
+                  "id": "S4",
+                  "arg": null,
+                  "goal": "Ghép trả lời bằng template: kết quả, giả định đã dùng, tối đa một câu hỏi, các thẻ.",
+                  "step": "respond",
+                  "agent": "code:agent/respond",
+                  "budget": {
+                    "timeout_ms": 100,
+                    "model_calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "inputs": [
+                    "$depends_on.*",
+                    "brief.assumptions",
+                    "ambiguity.question"
+                  ],
+                  "done_when": "out.question_count <= 1 && !deepContainsPhone(out)",
+                  "risk_tier": "read",
+                  "depends_on": [
+                    "S3"
+                  ],
+                  "on_failure": {
+                    "retries": 0,
+                    "fallback": "trả lời tối thiểu",
+                    "replan_if": null
+                  },
+                  "allowed_tools": [
+                    "respond.render"
+                  ],
+                  "output_schema": "{text, cards[], quick_replies[], question_count: 0|1}",
+                  "needs_confirmation": false
+                }
+              ],
+              "created_at": "2026-12-16T03:00:06.876Z",
+              "sync_points": [],
+              "total_budget": {
+                "tokens": 3000,
+                "on_exceed": "stop_remaining_and_report",
+                "timeout_ms": 30000,
+                "model_calls": 0,
+                "degrade_at_ratio": 0.8
+              },
+              "dropped_steps": [],
+              "parallel_groups": [],
+              "replan_triggers": [
+                {
+                  "do": "replace_downstream_with:ask_relax_criteria",
+                  "when": "search.count == 0"
+                },
+                {
+                  "do": "propose_nearest_slots_or_next_listing",
+                  "when": "slots.slots.length == 0"
+                },
+                {
+                  "do": "invalidate_dependents_and_rerun",
+                  "when": "brief_changed_while_awaiting_confirmation"
+                },
+                {
+                  "do": "reselect_from_top",
+                  "when": "selected.status != 'active'"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "subtasks": [
+        {
+          "id": "S1",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-8f4d0fe1-742a-41de-b1ca-a992754e01f8",
+          "turn": 4,
+          "note": "đường nhanh bằng regex, 0 token"
+        },
+        {
+          "id": "S2",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-8f4d0fe1-742a-41de-b1ca-a992754e01f8",
+          "turn": 4,
+          "note": null
+        },
+        {
+          "id": "S3",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-8f4d0fe1-742a-41de-b1ca-a992754e01f8",
+          "turn": 4,
+          "note": "L002"
+        },
+        {
+          "id": "S4",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "plan_id": "PL-8f4d0fe1-742a-41de-b1ca-a992754e01f8",
+          "turn": 4,
+          "note": null
+        }
+      ],
+      "calls": [],
+      "totals": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "cached_input_tokens": 0
+      },
+      "turns": 1,
+      "by_agent": {}
+    }
+  ]
+}

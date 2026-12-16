@@ -103,7 +103,7 @@ Mỗi task dự kiến khoảng 15–40 phút, có tiêu chí "xong" kiểm tra 
 | #   | Task                                                                                   |
 | --- | -------------------------------------------------------------------------------------- |
 | 9.1 | README (3 lệnh, cách nhập key, cách chạy test)                                         |
-| 9.2 | Chạy nhiệm vụ mẫu bằng Ollama, export log → `docs/sample-run.json`, cập nhật Phụ lục B |
+| 9.2 | ✅ Chạy nhiệm vụ mẫu với model thật (chib/deepseek-v4.1-flash), export log → `docs/sample-run.json`, cập nhật Phụ lục B |
 | 9.3 | Grep repo, log và DB: không có key, không có SĐT đầy đủ                                |
 | 9.4 | Cập nhật mục "phần còn thiếu" trong DECISIONS                                          |
 
