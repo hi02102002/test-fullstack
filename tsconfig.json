@@ -1,0 +1,3 @@
+{
+  "extends": "@hoanghuy-test-mid/config/tsconfig.base.json"
+}
