@@ -271,6 +271,14 @@ describe("sample task (mock mode, no key)", () => {
 		expect(r.question?.type).toBe("missing_required");
 	});
 
+	it("log turns are numbered per task id", async () => {
+		const a = await handleMessage(db, "tìm căn ở Bình Thạnh tối đa 12 triệu");
+		const b = await handleMessage(db, "Căn thứ 2 đi");
+		await setSettings(db, { taskId: "T2" });
+		const c = await handleMessage(db, "Có căn nào mới không?");
+		expect([a.turn, b.turn, c.turn]).toEqual([1, 2, 1]);
+	});
+
 	it("guest cannot get a confirmation card", async () => {
 		await setSettings(db, { role: "guest" });
 		await newSession(db);

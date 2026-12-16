@@ -1,21 +1,21 @@
 {
-  "run_id": "2026-12-16-0ab5ca10",
+  "run_id": "2026-12-16-bf0910f6",
   "model": "chib/deepseek-v4.1-flash",
   "provider_host": "api.vilao.ai",
-  "exported_at": "2026-12-16T08:49:47.568Z",
+  "exported_at": "2026-12-16T09:37:54.737Z",
   "mode": "live",
   "tasks": [
     {
       "task_id": "T1",
-      "duration_ms": 3588,
+      "duration_ms": 6605,
       "plan": {
         "note": "1 kế hoạch đã sinh (mỗi lượt một kế hoạch); bản đầy đủ ở plans[]",
         "plans": [
           {
-            "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+            "plan_id": "PL-7059cb40-9721-4edd-88a1-7aa68cd3d8d1",
             "turn": 1,
             "status": "awaiting_confirmation",
-            "tokens_used": 1841,
+            "tokens_used": 1844,
             "plan": {
               "risks": [
                 "tin trùng làm kết quả lặp → dùng nhóm trùng tính lúc nạp",
@@ -27,7 +27,7 @@
                 "writer sai schema hoặc chạm 80% ngân sách → template"
               ],
               "intent": "search",
-              "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+              "plan_id": "PL-7059cb40-9721-4edd-88a1-7aa68cd3d8d1",
               "task_id": "T1",
               "subtasks": [
                 {
@@ -366,7 +366,7 @@
                   "needs_confirmation": false
                 }
               ],
-              "created_at": "2026-12-16T03:00:00.057Z",
+              "created_at": "2026-12-16T03:00:00.056Z",
               "sync_points": [
                 "S9",
                 "S10"
@@ -414,7 +414,7 @@
           "status": "done",
           "tokens_used": 1168,
           "token_budget": 1450,
-          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "plan_id": "PL-7059cb40-9721-4edd-88a1-7aa68cd3d8d1",
           "turn": 1,
           "note": "model"
         },
@@ -423,7 +423,7 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "plan_id": "PL-7059cb40-9721-4edd-88a1-7aa68cd3d8d1",
           "turn": 1,
           "note": null
         },
@@ -432,7 +432,7 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "plan_id": "PL-7059cb40-9721-4edd-88a1-7aa68cd3d8d1",
           "turn": 1,
           "note": "8 ứng viên"
         },
@@ -441,7 +441,7 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "plan_id": "PL-7059cb40-9721-4edd-88a1-7aa68cd3d8d1",
           "turn": 1,
           "note": "tới Chợ Bến Thành"
         },
@@ -450,7 +450,7 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "plan_id": "PL-7059cb40-9721-4edd-88a1-7aa68cd3d8d1",
           "turn": 1,
           "note": "top 3"
         },
@@ -459,7 +459,7 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "plan_id": "PL-7059cb40-9721-4edd-88a1-7aa68cd3d8d1",
           "turn": 1,
           "note": null
         },
@@ -468,16 +468,16 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "plan_id": "PL-7059cb40-9721-4edd-88a1-7aa68cd3d8d1",
           "turn": 1,
           "note": "1 khung, chọn 10:00"
         },
         {
           "id": "S8",
           "status": "done",
-          "tokens_used": 673,
+          "tokens_used": 676,
           "token_budget": 800,
-          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "plan_id": "PL-7059cb40-9721-4edd-88a1-7aa68cd3d8d1",
           "turn": 1,
           "note": null
         },
@@ -486,7 +486,7 @@
           "status": "awaiting_confirmation",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "plan_id": "PL-7059cb40-9721-4edd-88a1-7aa68cd3d8d1",
           "turn": 1,
           "note": "thẻ xác nhận đã tạo, CHƯA thực thi"
         },
@@ -495,14 +495,14 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "plan_id": "PL-7059cb40-9721-4edd-88a1-7aa68cd3d8d1",
           "turn": 1,
           "note": null
         }
       ],
       "calls": [
         {
-          "call_id": "c_d3700b03-938",
+          "call_id": "c_aaa5dd11-0fd",
           "turn": 1,
           "agent": "nlu",
           "subtask_id": "S1",
@@ -512,42 +512,42 @@
           "output_tokens": 82,
           "usage_source": "provider",
           "retry_of": null,
-          "latency_ms": 2018,
-          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "latency_ms": 3447,
+          "plan_id": "PL-7059cb40-9721-4edd-88a1-7aa68cd3d8d1",
           "model": "chib/deepseek-v4.1-flash",
           "mode": "live",
           "estimated": false,
           "degraded": false,
           "error": null,
-          "at": "2026-12-16T08:49:42.733Z"
+          "at": "2026-12-16T09:37:47.198Z"
         },
         {
-          "call_id": "c_7cff1089-eda",
+          "call_id": "c_b4b141f7-178",
           "turn": 1,
           "agent": "writer",
           "subtask_id": "S8",
           "purpose": "draft_msg",
           "input_tokens": 538,
-          "cached_input_tokens": 512,
-          "output_tokens": 135,
+          "cached_input_tokens": 0,
+          "output_tokens": 138,
           "usage_source": "provider",
           "retry_of": null,
-          "latency_ms": 1524,
-          "plan_id": "PL-44407be2-2ecc-40f6-a734-e9c15532498a",
+          "latency_ms": 3063,
+          "plan_id": "PL-7059cb40-9721-4edd-88a1-7aa68cd3d8d1",
           "model": "chib/deepseek-v4.1-flash",
           "mode": "live",
           "estimated": false,
           "degraded": false,
           "error": null,
-          "at": "2026-12-16T08:49:44.267Z"
+          "at": "2026-12-16T09:37:50.272Z"
         }
       ],
       "totals": {
         "calls": 2,
         "input_tokens": 1624,
-        "output_tokens": 217,
-        "total_tokens": 1841,
-        "cached_input_tokens": 512
+        "output_tokens": 220,
+        "total_tokens": 1844,
+        "cached_input_tokens": 0
       },
       "turns": 1,
       "by_agent": {
@@ -561,20 +561,20 @@
         "writer": {
           "calls": 1,
           "input_tokens": 538,
-          "output_tokens": 135,
-          "total_tokens": 673,
-          "cached_input_tokens": 512
+          "output_tokens": 138,
+          "total_tokens": 676,
+          "cached_input_tokens": 0
         }
       }
     },
     {
       "task_id": "T2",
-      "duration_ms": 21,
+      "duration_ms": 27,
       "plan": {
         "note": "1 kế hoạch đã sinh (mỗi lượt một kế hoạch); bản đầy đủ ở plans[]",
         "plans": [
           {
-            "plan_id": "PL-e72d73a1-d040-4430-b51e-923a0c522e43",
+            "plan_id": "PL-fc586069-a7c6-4911-a0d3-18c980d4d649",
             "turn": 1,
             "status": "done",
             "tokens_used": 0,
@@ -585,7 +585,7 @@
                 "mô tả tin có chỉ dẫn lạ → không gửi model, chỉ gắn cờ"
               ],
               "intent": "new_listings",
-              "plan_id": "PL-e72d73a1-d040-4430-b51e-923a0c522e43",
+              "plan_id": "PL-fc586069-a7c6-4911-a0d3-18c980d4d649",
               "task_id": "T2",
               "subtasks": [
                 {
@@ -758,7 +758,7 @@
                   "needs_confirmation": false
                 }
               ],
-              "created_at": "2026-12-16T03:00:03.787Z",
+              "created_at": "2026-12-16T03:00:06.812Z",
               "sync_points": [],
               "total_budget": {
                 "tokens": 3000,
@@ -797,7 +797,7 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-e72d73a1-d040-4430-b51e-923a0c522e43",
+          "plan_id": "PL-fc586069-a7c6-4911-a0d3-18c980d4d649",
           "turn": 1,
           "note": "đường nhanh bằng regex, 0 token"
         },
@@ -806,7 +806,7 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-e72d73a1-d040-4430-b51e-923a0c522e43",
+          "plan_id": "PL-fc586069-a7c6-4911-a0d3-18c980d4d649",
           "turn": 1,
           "note": null
         },
@@ -815,7 +815,7 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-e72d73a1-d040-4430-b51e-923a0c522e43",
+          "plan_id": "PL-fc586069-a7c6-4911-a0d3-18c980d4d649",
           "turn": 1,
           "note": "5 tin mới khớp Brief"
         },
@@ -824,7 +824,7 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-e72d73a1-d040-4430-b51e-923a0c522e43",
+          "plan_id": "PL-fc586069-a7c6-4911-a0d3-18c980d4d649",
           "turn": 1,
           "note": "top 5"
         },
@@ -833,7 +833,7 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-e72d73a1-d040-4430-b51e-923a0c522e43",
+          "plan_id": "PL-fc586069-a7c6-4911-a0d3-18c980d4d649",
           "turn": 1,
           "note": null
         }
@@ -851,13 +851,13 @@
     },
     {
       "task_id": "T3",
-      "duration_ms": 3000,
+      "duration_ms": 4162,
       "plan": {
         "note": "2 kế hoạch đã sinh (mỗi lượt một kế hoạch); bản đầy đủ ở plans[]",
         "plans": [
           {
-            "plan_id": "PL-ea98adc4-730e-4144-af53-9cf041b92a0f",
-            "turn": 2,
+            "plan_id": "PL-6bb40b85-30e0-4a29-862f-7646d8d99400",
+            "turn": 1,
             "status": "done",
             "tokens_used": 1134,
             "plan": {
@@ -867,7 +867,7 @@
                 "mô tả tin có chỉ dẫn lạ → không gửi model, chỉ gắn cờ"
               ],
               "intent": "refine",
-              "plan_id": "PL-ea98adc4-730e-4144-af53-9cf041b92a0f",
+              "plan_id": "PL-6bb40b85-30e0-4a29-862f-7646d8d99400",
               "task_id": "T3",
               "subtasks": [
                 {
@@ -1039,7 +1039,7 @@
                   "needs_confirmation": false
                 }
               ],
-              "created_at": "2026-12-16T03:00:03.833Z",
+              "created_at": "2026-12-16T03:00:06.861Z",
               "sync_points": [],
               "total_budget": {
                 "tokens": 3000,
@@ -1071,8 +1071,8 @@
             }
           },
           {
-            "plan_id": "PL-5e81f776-3dfe-485b-870b-ccb1e67272ba",
-            "turn": 3,
+            "plan_id": "PL-7171e2d2-ec5f-49f7-b454-c909e0fbfca7",
+            "turn": 2,
             "status": "done",
             "tokens_used": 1127,
             "plan": {
@@ -1082,7 +1082,7 @@
                 "mô tả tin có chỉ dẫn lạ → không gửi model, chỉ gắn cờ"
               ],
               "intent": "refine",
-              "plan_id": "PL-5e81f776-3dfe-485b-870b-ccb1e67272ba",
+              "plan_id": "PL-7171e2d2-ec5f-49f7-b454-c909e0fbfca7",
               "task_id": "T3",
               "subtasks": [
                 {
@@ -1254,7 +1254,7 @@
                   "needs_confirmation": false
                 }
               ],
-              "created_at": "2026-12-16T03:00:05.191Z",
+              "created_at": "2026-12-16T03:00:09.390Z",
               "sync_points": [],
               "total_budget": {
                 "tokens": 3000,
@@ -1293,8 +1293,8 @@
           "status": "done",
           "tokens_used": 1134,
           "token_budget": 1450,
-          "plan_id": "PL-ea98adc4-730e-4144-af53-9cf041b92a0f",
-          "turn": 2,
+          "plan_id": "PL-6bb40b85-30e0-4a29-862f-7646d8d99400",
+          "turn": 1,
           "note": "model"
         },
         {
@@ -1302,8 +1302,8 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-ea98adc4-730e-4144-af53-9cf041b92a0f",
-          "turn": 2,
+          "plan_id": "PL-6bb40b85-30e0-4a29-862f-7646d8d99400",
+          "turn": 1,
           "note": null
         },
         {
@@ -1311,8 +1311,8 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-ea98adc4-730e-4144-af53-9cf041b92a0f",
-          "turn": 2,
+          "plan_id": "PL-6bb40b85-30e0-4a29-862f-7646d8d99400",
+          "turn": 1,
           "note": "9 ứng viên"
         },
         {
@@ -1320,8 +1320,8 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-ea98adc4-730e-4144-af53-9cf041b92a0f",
-          "turn": 2,
+          "plan_id": "PL-6bb40b85-30e0-4a29-862f-7646d8d99400",
+          "turn": 1,
           "note": "top 3"
         },
         {
@@ -1329,8 +1329,8 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-ea98adc4-730e-4144-af53-9cf041b92a0f",
-          "turn": 2,
+          "plan_id": "PL-6bb40b85-30e0-4a29-862f-7646d8d99400",
+          "turn": 1,
           "note": null
         },
         {
@@ -1338,8 +1338,8 @@
           "status": "done",
           "tokens_used": 1127,
           "token_budget": 1450,
-          "plan_id": "PL-5e81f776-3dfe-485b-870b-ccb1e67272ba",
-          "turn": 3,
+          "plan_id": "PL-7171e2d2-ec5f-49f7-b454-c909e0fbfca7",
+          "turn": 2,
           "note": "model"
         },
         {
@@ -1347,8 +1347,8 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-5e81f776-3dfe-485b-870b-ccb1e67272ba",
-          "turn": 3,
+          "plan_id": "PL-7171e2d2-ec5f-49f7-b454-c909e0fbfca7",
+          "turn": 2,
           "note": null
         },
         {
@@ -1356,8 +1356,8 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-5e81f776-3dfe-485b-870b-ccb1e67272ba",
-          "turn": 3,
+          "plan_id": "PL-7171e2d2-ec5f-49f7-b454-c909e0fbfca7",
+          "turn": 2,
           "note": "9 ứng viên"
         },
         {
@@ -1365,8 +1365,8 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-5e81f776-3dfe-485b-870b-ccb1e67272ba",
-          "turn": 3,
+          "plan_id": "PL-7171e2d2-ec5f-49f7-b454-c909e0fbfca7",
+          "turn": 2,
           "note": "top 3"
         },
         {
@@ -1374,51 +1374,51 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-5e81f776-3dfe-485b-870b-ccb1e67272ba",
-          "turn": 3,
+          "plan_id": "PL-7171e2d2-ec5f-49f7-b454-c909e0fbfca7",
+          "turn": 2,
           "note": null
         }
       ],
       "calls": [
         {
-          "call_id": "c_3f1a9243-85e",
-          "turn": 2,
+          "call_id": "c_85596b80-b5b",
+          "turn": 1,
           "agent": "nlu",
           "subtask_id": "S1",
           "purpose": "understand",
           "input_tokens": 1066,
-          "cached_input_tokens": 1024,
+          "cached_input_tokens": 768,
           "output_tokens": 68,
           "usage_source": "provider",
           "retry_of": null,
-          "latency_ms": 1321,
-          "plan_id": "PL-ea98adc4-730e-4144-af53-9cf041b92a0f",
+          "latency_ms": 2483,
+          "plan_id": "PL-6bb40b85-30e0-4a29-862f-7646d8d99400",
           "model": "chib/deepseek-v4.1-flash",
           "mode": "live",
           "estimated": false,
           "degraded": false,
           "error": null,
-          "at": "2026-12-16T08:49:45.803Z"
+          "at": "2026-12-16T09:37:52.992Z"
         },
         {
-          "call_id": "c_e916a274-253",
-          "turn": 3,
+          "call_id": "c_d85f4048-a20",
+          "turn": 2,
           "agent": "nlu",
           "subtask_id": "S1",
           "purpose": "understand",
           "input_tokens": 1060,
-          "cached_input_tokens": 768,
+          "cached_input_tokens": 1024,
           "output_tokens": 67,
           "usage_source": "provider",
           "retry_of": null,
-          "latency_ms": 1637,
-          "plan_id": "PL-5e81f776-3dfe-485b-870b-ccb1e67272ba",
+          "latency_ms": 1625,
+          "plan_id": "PL-7171e2d2-ec5f-49f7-b454-c909e0fbfca7",
           "model": "chib/deepseek-v4.1-flash",
           "mode": "live",
           "estimated": false,
           "degraded": false,
           "error": null,
-          "at": "2026-12-16T08:49:47.476Z"
+          "at": "2026-12-16T09:37:54.652Z"
         }
       ],
       "totals": {
@@ -1441,13 +1441,13 @@
     },
     {
       "task_id": "T4",
-      "duration_ms": 10,
+      "duration_ms": 12,
       "plan": {
         "note": "1 kế hoạch đã sinh (mỗi lượt một kế hoạch); bản đầy đủ ở plans[]",
         "plans": [
           {
-            "plan_id": "PL-8f4d0fe1-742a-41de-b1ca-a992754e01f8",
-            "turn": 4,
+            "plan_id": "PL-035cc677-c011-455d-9cec-e9059b1518c5",
+            "turn": 1,
             "status": "done",
             "tokens_used": 0,
             "plan": {
@@ -1455,7 +1455,7 @@
                 "mô tả tin có chỉ dẫn lạ → không gửi model, chỉ gắn cờ"
               ],
               "intent": "select",
-              "plan_id": "PL-8f4d0fe1-742a-41de-b1ca-a992754e01f8",
+              "plan_id": "PL-035cc677-c011-455d-9cec-e9059b1518c5",
               "task_id": "T4",
               "subtasks": [
                 {
@@ -1594,7 +1594,7 @@
                   "needs_confirmation": false
                 }
               ],
-              "created_at": "2026-12-16T03:00:06.876Z",
+              "created_at": "2026-12-16T03:00:11.061Z",
               "sync_points": [],
               "total_budget": {
                 "tokens": 3000,
@@ -1633,8 +1633,8 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-8f4d0fe1-742a-41de-b1ca-a992754e01f8",
-          "turn": 4,
+          "plan_id": "PL-035cc677-c011-455d-9cec-e9059b1518c5",
+          "turn": 1,
           "note": "đường nhanh bằng regex, 0 token"
         },
         {
@@ -1642,8 +1642,8 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-8f4d0fe1-742a-41de-b1ca-a992754e01f8",
-          "turn": 4,
+          "plan_id": "PL-035cc677-c011-455d-9cec-e9059b1518c5",
+          "turn": 1,
           "note": null
         },
         {
@@ -1651,8 +1651,8 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-8f4d0fe1-742a-41de-b1ca-a992754e01f8",
-          "turn": 4,
+          "plan_id": "PL-035cc677-c011-455d-9cec-e9059b1518c5",
+          "turn": 1,
           "note": "L002"
         },
         {
@@ -1660,8 +1660,8 @@
           "status": "done",
           "tokens_used": 0,
           "token_budget": 0,
-          "plan_id": "PL-8f4d0fe1-742a-41de-b1ca-a992754e01f8",
-          "turn": 4,
+          "plan_id": "PL-035cc677-c011-455d-9cec-e9059b1518c5",
+          "turn": 1,
           "note": null
         }
       ],

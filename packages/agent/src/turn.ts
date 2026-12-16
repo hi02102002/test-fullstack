@@ -33,7 +33,7 @@ import {
 	schema,
 } from "@hoanghuy-test-mid/db";
 import { publicConfig } from "@hoanghuy-test-mid/llm";
-import { and, eq, isNull, ne } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 
 import { type NluResult, understand } from "./nlu";
 import { compose, type TurnReply } from "./respond";
@@ -74,6 +74,16 @@ async function loadCtx(db: Database) {
 		svc.places(),
 	]);
 	const brief = await getBrief(db, session.viewer, session.id, now);
+	// Lượt trong nhật ký đánh số theo (run, nhiệm vụ): mỗi mã nhiệm vụ bắt đầu từ lượt 1 (D25).
+	const [done] = await db
+		.select({ n: sql<number>`count(*)::int` })
+		.from(schema.turns)
+		.where(
+			and(
+				eq(schema.turns.runId, settings.runId),
+				eq(schema.turns.taskId, settings.taskId),
+			),
+		);
 	return {
 		settings,
 		session,
@@ -81,7 +91,8 @@ async function loadCtx(db: Database) {
 		listings,
 		places,
 		brief,
-		turn: session.state.turn + 1,
+		turn: (done?.n ?? 0) + 1,
+		sessionTurn: session.state.turn + 1,
 	};
 }
 type Ctx = Awaited<ReturnType<typeof loadCtx>>;
@@ -193,7 +204,7 @@ async function execute(
 		null;
 	await saveState(db, rc.sessionId, {
 		...ctx.session.state,
-		turn: ctx.turn,
+		turn: ctx.sessionTurn,
 		last_shown_ids: shown,
 		pending_question: reply.question
 			? {
