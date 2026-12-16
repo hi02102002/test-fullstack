@@ -11,7 +11,7 @@ Trợ lý AI giúp người thuê nhà: nhớ nhu cầu qua nhiều phiên, tự
 docker compose up --build
 ```
 
-Mở <http://localhost:3000>. Lần chạy đầu mất vài phút để build image. Khi khởi động, server tự tạo bảng và nạp 24 tin mẫu nếu cơ sở dữ liệu còn trống.
+Mở <http://localhost:3000>. Lần chạy đầu mất vài phút để build image. Khi khởi động, server tự tạo bảng và nạp 200 tin mẫu (`data/listings-200.json`) nếu cơ sở dữ liệu còn trống. Đã chạy bản cũ (24 tin) thì chạy `docker compose down -v` trước, hoặc nạp file bằng **Xoá hết rồi nạp**.
 
 Nếu cổng 3000 đang bận: `GOFIND_PORT=3100 docker compose up --build`, rồi mở <http://localhost:3100>. Postgres chỉ mở trên `127.0.0.1:5434`; nếu cổng này bận: `GOFIND_DB_PORT=5544`.
 
@@ -46,7 +46,7 @@ Thanh trên cùng của màn hình:
 | Mã nhiệm vụ         | Ví dụ `T1`. Mọi lần gọi model sau đó gắn với mã này cho tới khi đổi mã                                                                                                           |
 | Nạp tin đăng (JSON) | Chọn **Nạp thêm** hoặc **Xoá hết rồi nạp**, rồi **Chọn file**. File theo định dạng của đề; tin lỗi bị bỏ qua kèm lý do                                                           |
 | Dữ liệu thêm để thử | `data/extra-listings.json`: 8 tin, gồm nhóm cao cấp 65–350 triệu/tháng (biệt thự, nguyên tòa, shophouse, penthouse) và tin ở Quận 10, gồm tin trùng, giá cũ, SĐT trong mô tả và chỉ dẫn lạ. Nạp bằng **Nạp thêm** |
-| Bộ 200 tin          | `data/listings-200.json`: 24 tin mẫu + 176 tin sinh có seed trên 12 quận (giá 4–33 triệu), kèm 6 cặp tin trùng, giá cũ, SĐT trong mô tả, chỉ dẫn lạ, tin đã cho thuê. Nạp bằng **Xoá hết rồi nạp**. Sinh lại: `node scripts/gen-listings.mjs` |
+| Dữ liệu nạp sẵn     | `data/listings-200.json` (nạp khi khởi động): 24 tin mẫu + 176 tin sinh có seed trên 12 quận (giá 4–33 triệu), kèm 6 cặp tin trùng, giá cũ, SĐT trong mô tả, chỉ dẫn lạ, tin đã cho thuê. Sinh lại: `node scripts/gen-listings.mjs`. Bộ nhỏ 24 tin: `data/sample-listings.json` |
 | Xuất nhật ký JSON   | Tải nhật ký đánh giá của lần chạy hiện tại, đúng định dạng đề (được thêm trường, không bớt)                                                                                      |
 | Phiên mới           | Bắt đầu phiên chat mới, **giữ** bộ nhớ người dùng (Search Brief, các tin đã xem)                                                                                                 |
 | Reset toàn bộ       | Bấm 2 lần. Xoá mọi state, kể cả nhật ký token, và giữ tin đăng. **Xuất nhật ký trước khi Reset**                                                                                 |
@@ -89,6 +89,6 @@ packages/llm/        Cổng duy nhất tới model: khoá trong RAM, chặn host
 packages/agent/      Hiểu yêu cầu, chạy kế hoạch (DAG), soạn tin, ghép trả lời, hành động cam kết
 packages/api/        Router oRPC theo feature (routers/<feature>/<feature>.route.ts + .service.ts)
 packages/db/         Schema Drizzle, migration SQL, nạp dữ liệu, dịch vụ tin đăng (che số theo vai)
-data/                Dữ liệu mẫu (24 tin, 5 địa điểm; tên và số điện thoại đều giả)
+data/                Dữ liệu mẫu (200 tin nạp sẵn, bộ gốc 24 tin, bộ thêm cao cấp; tên và số điện thoại đều giả)
 docs/                Nhật ký token mẫu
 ```
