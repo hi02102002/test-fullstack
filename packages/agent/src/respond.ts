@@ -475,7 +475,7 @@ export function compose(rc: RunCtx): TurnReply {
 		);
 	if (cardOut)
 		lines.push(
-			`Mình đã chuẩn bị thẻ xác nhận đặt lịch${cardOut.params.send_message ? " và tin nhắn cho chủ nhà" : ""}. Chưa có gì được gửi đi: bạn kiểm tra, sửa nếu cần rồi bấm Xác nhận.`,
+			`Mình đã chuẩn bị thẻ xác nhận đặt lịch${cardOut.params.send_message ? " và tin nhắn cho chủ nhà" : cardOut.params.message ? ', tin nhắn cho chủ nhà đã soạn sẵn trên thẻ (bật "Gửi tin nhắn" nếu muốn gửi kèm)' : ""}. Chưa có gì được gửi đi: bạn kiểm tra, sửa nếu cần rồi bấm Xác nhận.`,
 		);
 	if (rc.out.card?.blocked) lines.push(rc.out.card.blocked);
 

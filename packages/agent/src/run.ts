@@ -319,9 +319,9 @@ const handlers: Record<string, Handler> = {
 				);
 			if (near.length) {
 				slots = near;
-				fallback = `Căn "${listing.title}" không còn khung giờ trống ngày ${date}; đây là các khung gần nhất.`;
+				fallback = `Căn "${listing.title}" không còn khung giờ trống ngày ${date.split("-").reverse().join("/")}; đây là các khung gần nhất.`;
 			} else if (alt) {
-				fallback = `Căn "${listing.title}" đã hết lịch xem; chuyển sang căn "${alt.title}" còn lịch ngày ${date}.`;
+				fallback = `Căn "${listing.title}" đã hết lịch xem; chuyển sang căn "${alt.title}" còn lịch ngày ${date.split("-").reverse().join("/")}.`;
 				listing = alt;
 				rc.selectedId = alt.id;
 				slots = slotsOn(alt, date, rc.now);
