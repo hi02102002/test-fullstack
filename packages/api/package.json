@@ -10,7 +10,6 @@
     "check-types": "tsc -b"
   },
   "dependencies": {
-    "@hoanghuy-test-mid/auth": "workspace:*",
     "@hoanghuy-test-mid/db": "workspace:*",
     "@orpc/client": "catalog:",
     "@orpc/openapi": "catalog:",

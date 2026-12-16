@@ -17,7 +17,6 @@ catalog:
   "@orpc/client": ^1.17.3
   "@orpc/openapi": ^1.17.3
   "@orpc/zod": ^1.17.3
-  better-auth: 1.7.30
   "@types/react": ^19.3.0
   "@types/react-dom": ^19.3.0
   drizzle-orm: 1.0.0-rc.6

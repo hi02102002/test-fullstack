@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@hoanghuy-test-mid/ui/components/button";
-import { cn } from "@hoanghuy-test-mid/ui/lib/utils";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   MessageScroller as MessageScrollerPrimitive,
   useMessageScroller,

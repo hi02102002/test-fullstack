@@ -1,9 +1,9 @@
 "use client";
 
-import { Button } from "@hoanghuy-test-mid/ui/components/button";
-import { Input } from "@hoanghuy-test-mid/ui/components/input";
-import { Textarea } from "@hoanghuy-test-mid/ui/components/textarea";
-import { cn } from "@hoanghuy-test-mid/ui/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 

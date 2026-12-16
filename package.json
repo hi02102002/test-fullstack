@@ -17,7 +17,6 @@
     "db:migrate": "turbo run db:migrate -F @hoanghuy-test-mid/db --",
     "env:generate": "varlock codegen --path ./apps/web/ && varlock codegen --path ./packages/db/",
     "postinstall": "varlock codegen --path ./apps/web/ && varlock codegen --path ./packages/db/",
-    "auth:generate": "cd apps/web && pnpm run auth:generate",
     "check": "biome check --write ."
   },
   "dependencies": {
