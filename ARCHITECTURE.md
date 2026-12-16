@@ -211,7 +211,16 @@ Trong cùng một mức, chọn câu gỡ được nhiều bước đang bị ch
 
 - **Model chỉ trả lại chuỗi gốc** (`"budget_max_raw": "12 triệu"`). Code (`core/money.ts`, `core/date.ts`) quy ra số. Pre-parse chạy _trước_ NLU, nên nhiều câu không cần model.
 - `money.ts`: "10 củ", "10tr", "10 triệu", "10.5tr", "1 tỏi 2" (=1.2 tỷ), "1 tỷ 2", "12 nghìn"/"k", "tầm/khoảng X" (→ khoảng ±10%, `ambiguous`), "dưới/tối đa X" (→ max), "từ X đến Y".
-- `date.ts`: dựa trên đồng hồ giả lập, +07:00 cố định. Hiểu "hôm nay/mai/mốt", "thứ 2…thứ 7, chủ nhật/CN", "này/tuần này/tuần sau", "cuối tuần", "dd/mm", "sáng/chiều/tối", "9h", "9 giờ 30". Quy tắc biên ở D23.
+- `date.ts`: dựa trên đồng hồ giả lập, +07:00 cố định. Hiểu "hôm nay/mai/mốt", "thứ 2…thứ 7, chủ nhật/CN", "này/tuần này/tuần sau", "cuối tuần", "dd/mm", "sáng/chiều/tối", "9h", "9 giờ 30", và mốc tương đối: "3 ngày nữa", "2 tuần nữa", "nửa tháng nữa", "2 tháng sau", "tuần sau" (= thứ 2), "đầu/giữa/cuối tháng sau", "cuối tháng này", "giữa tháng 1". "N tháng" phải đi kèm "sau/nữa/tới" ("thuê 2 tháng" không phải ngày). Số thứ tự không phải thứ ("căn thứ 2"), nhưng "xem nhà thứ 7" và "… thứ 7 tuần sau" là ngày. Quy tắc biên ở D23. Mỗi lần quy đổi sinh một câu giả định dạng `"2 tháng sau" = 16/02/2027`.
+- **Ngày dọn vào** (`move_in_date`) được lưu trong Brief, nói lại cho người dùng và đưa vào tin nhắn gửi chủ nhà. Không lọc tin theo ngày này vì dữ liệu tin đăng không có ngày trống (D44).
+
+### 3.5 Phân việc giữa regex và model (D43)
+
+- **Regex/code** chỉ làm phần có cách nói hữu hạn và kiểm chứng được: chuẩn hoá tiền, ngày, che số điện thoại, đường nhanh 0 token ("căn thứ 2 đi", "có căn mới không", chào hỏi).
+- **Model** hiểu ý định và chọn bước. Prompt NLU có 8 ví dụ mẫu cho các ca dễ sai (tên đường là từ khoá lọc chứ không phải chọn căn; "xem/coi … thứ 7" là đặt lịch; "căn rẻ nhất cách X bao xa"; "à thôi 15 củ").
+- Dấu hiệu regex chia hai loại. **Chắc chắn** (có từ "so sánh", "quãng đường", "đặt lịch", "soạn tin"): nếu model bỏ sót bước tương ứng thì code bù (D36). **Đoán** ("xem … thứ 7", "gần X"): chỉ dùng khi chạy mock hoặc model lỗi, không ghi đè kết quả của model.
+- Bước S1 trên màn Kế hoạch ghi `model: … · code thêm: …` để thấy rõ phần nào do model, phần nào do code.
+- Cụm sau "gần/quanh" không khớp khu vực, địa điểm mốc hay tin nào thì báo "Chưa có dữ liệu vị trí", không âm thầm bỏ qua.
 
 ---
 
@@ -257,7 +266,7 @@ Trạng thái mỗi subtask: `pending → running → done | failed | skipped | 
   - Model trả sai schema → retry 1 lần, sau đó fallback sang NLU regex.
   - Không còn khung giờ trống → replan.
 - **Replan** (bằng code, không gọi lại NLU trừ khi intent đổi):
-  1. `search` trả về 0 tin → thay phần còn lại của DAG bằng `ask` nới tiêu chí. Quick reply là tiêu chí bị loại nhiều tin nhất, kèm số tin sẽ có nếu nới.
+  1. `search` trả về 0 tin → thay phần còn lại của DAG bằng `ask` nới tiêu chí bị loại nhiều tin nhất. Nếu là ngân sách, mức gợi ý lấy từ dữ liệu thật: giá căn rẻ nhất và giá trung vị trong các căn khớp mọi tiêu chí còn lại (làm tròn lên 500 nghìn), nên bấm nới là có kết quả.
   2. `slots` của ngày đã chọn rỗng → đề xuất 3 khung giờ gần nhất của căn đó; nếu căn không còn khung nào thì chuyển sang căn #2.
   3. User sửa Brief khi plan đang ở `awaiting_confirmation` → huỷ thẻ, đánh `stale` các subtask phụ thuộc tiêu chí vừa sửa và chạy lại từ đó.
   4. Căn được chọn không còn active → chọn lại từ top N.

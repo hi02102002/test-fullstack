@@ -54,6 +54,9 @@ Hai tiêu chí chấm nặng nhất (kế hoạch đủ chi tiết, ít token) k
 | D41 | Câu chào | "hello/hi/chào…" đi đường nhanh (0 token). Đã nhớ đủ nhu cầu → chào, nhắc nhu cầu bằng câu văn, tự kiểm tra tin mới và đưa 3 nút đi tiếp; chưa nhớ gì → chào và hỏi khu vực. Câu trả lời vẫn ghép bằng mẫu (D3) nhưng viết thành câu tự nhiên thay vì liệt kê | Trước đó "hello" tốn ~1.000 token và trả lời máy móc |
 | D42 | Trả lời tự nhiên bằng model (tuỳ chọn) | Công tắc trong tab Cài đặt, **mặc định tắt** (giám khảo chấm ở chế độ ít token). Bật lên: sau khi ghép bằng mẫu, gọi model một lần (agent `responder`, tối đa ~900 vào / 350 ra) để viết lại câu chữ; tính vào bước `respond` và ngân sách nhiệm vụ; bỏ qua khi đã dùng ≥80% ngân sách hoặc chưa có khoá. Bản viết lại phải giữ đủ các mức giá đang hiển thị và không có số điện thoại, nếu không giữ bản mẫu | Người dùng muốn câu trả lời tự nhiên hơn; giữ mặc định ít token vì đề chấm token |
 | D43 | Regex hay model hiểu ý định | **Regex chỉ chuẩn hoá giá trị** (tiền, ngày, che SĐT: cách nói hữu hạn, test được, đề yêu cầu test). **Ý định và bước giao cho model**, kèm 8 ví dụ mẫu trong prompt NLU cho các ca dễ sai ("xem căn ở văn thánh vào thứ 7" là đặt lịch và tên đường là từ khoá lọc, không phải chọn căn; "căn rẻ nhất cách X bao xa"; "à thôi 15 củ"). Câu mới bị hiểu sai thì thêm vào e2e live (`scripts/e2e.mjs --live`), không thêm regex | Đo 10 câu khó, `chib/deepseek-v4.1-flash`, mỗi bên 1 lần: đủ bước 10/10 cả hai; code phải bù 9/10 → 6/10 (phần còn lại chỉ là `rank` theo luật plan); input NLU +~296 token/lần (10.384 → 13.344 cho 10 lần, phần cache 8.960 → 11.008), output 782 → 684. Nhiệm vụ mẫu 1.844 → 2.229 token, vẫn dưới mức degrade 2.400 (80% của 3.000) nhưng sát hơn |
+| D44 | Ngày dọn vào | Lưu vào Brief, nói lại ("Đã ghi ngày dọn vào 16/02/2027") và đưa vào tin nhắn gửi chủ nhà. **Không lọc** tin theo ngày này | Dữ liệu tin đăng theo đề không có ngày trống; lọc sẽ là đoán. Ghi vào tin nhắn để chủ nhà xác nhận |
+| D45 | Nới ngân sách khi 0 kết quả | Mức gợi ý = giá căn rẻ nhất và giá trung vị trong các căn khớp mọi tiêu chí khác, làm tròn lên 500 nghìn; không có dữ liệu mới dùng +10%/+20% | Cách cũ (+10%/+20%) với ngân sách 3 triệu cho hai nút trùng "3,5 triệu" mà vẫn 0 kết quả |
+| D46 | Kiểm thử qua giao diện | `scripts/e2e.mjs` điều khiển trình duyệt bằng agent-browser, 47 bước: luồng chính + kịch bản độc lập (tiền/ngày, sửa và mâu thuẫn, tham chiếu, ngoài phạm vi, thẻ xác nhận, màn Brief, nạp dữ liệu, nhật ký). Mỗi kịch bản tự Reset qua API. Chạy được ở mock (0 token) và `--live` (model thật, khoá chỉ đưa vào RAM server) | Test đơn vị không bắt được lỗi giao diện (chat giật, Phiên mới không xoá chat, hỏi lại giờ sau khi đã chọn). Lỗi giật khung chat vẫn chỉ đo được bằng script dò riêng, e2e không tái hiện ổn định nên không đưa vào để tránh PASS giả |
 
 ## 3. Không dùng (cố ý)
 
@@ -93,7 +96,7 @@ Hai tiêu chí chấm nặng nhất (kế hoạch đủ chi tiết, ít token) k
 **Cắt theo thứ tự nếu thiếu giờ:**
 
 1. ~~Màn "Tin của tôi" của owner~~ (đã làm)
-2. Quick reply ngân sách theo phân vị
+2. ~~Quick reply ngân sách theo phân vị~~ (đã làm, D45)
 3. Token theo agent trên UI
 4. Golden test
 
@@ -101,11 +104,11 @@ Hai tiêu chí chấm nặng nhất (kế hoạch đủ chi tiết, ít token) k
 
 **Phần còn thiếu khi nộp** (theo thứ tự ưu tiên nếu có thêm thời gian):
 
-1. **Test tương tác UI tự động.** Giao diện được kiểm tra bằng ảnh chụp Chrome headless và smoke test qua HTTP (`scripts/smoke-api.mjs`); chưa có test bấm thử trình duyệt (Playwright) cho thẻ xác nhận, sửa Brief, đổi tab. Logic đứng sau đã có test tích hợp với Postgres thật.
+1. ~~Test tương tác UI tự động~~: đã có `scripts/e2e.mjs` (D46). Còn thiếu: chạy e2e trong Docker bằng một lệnh, và đo được lỗi giật khung chat trong e2e.
 2. **Test tích hợp chạy trong Docker bằng một lệnh.** Hiện lệnh trong README chỉ chạy test của core và llm (gồm toàn bộ test bắt buộc: tiền/ngày, cổng xác nhận, che số). Test của db và agent cần Postgres phát triển (README mục Phát triển).
 3. **Câu hỏi mâu thuẫn còn treo** được nhắc lại ở các lượt sau cho tới khi người dùng trả lời; nên gộp thành một nhắc nhẹ thay vì lặp nguyên câu.
 4. **Tiêu chí "gần" một địa điểm** chỉ ảnh hưởng xếp hạng (trọng số khoảng cách), chưa có bộ lọc bán kính tối đa.
 5. **Thương lượng và đặt cọc**: chỉ có thiết kế (ARCHITECTURE §2.3); bước `financial` bị chặn ở `core/risk.ts`.
 6. **Không làm (không bắt buộc):** đăng nhập thật, streaming, bản đồ thật, triển khai cloud, giao diện hoàn thiện.
 
-Đã kiểm chứng trước khi nộp: `docker compose up --build` trên build sạch (tự migrate + seed), smoke test HTTP, 201 test trong container; chạy thật với `chib/deepseek-v4.1-flash` (Phụ lục B); quét repo, lịch sử git, DB và log: không có API Key, không có số điện thoại đầy đủ ngoài dữ liệu nguồn `data/`.
+Đã kiểm chứng trước khi nộp: `docker compose up --build` trên build sạch (tự migrate + seed), smoke test HTTP, 286 test (core 203, llm 17, db 14, agent 52), e2e qua giao diện 47/47 bước ở cả mock và live; chạy thật với `chib/deepseek-v4.1-flash` (Phụ lục B); quét repo, lịch sử git, DB và log: không có API Key, không có số điện thoại đầy đủ ngoài dữ liệu nguồn `data/`.

@@ -107,6 +107,19 @@ Mỗi task dự kiến khoảng 15–40 phút, có tiêu chí "xong" kiểm tra 
 | 9.3 | ✅ Grep repo, log và DB: không có key, không có SĐT đầy đủ                                                              |
 | 9.4 | ✅ Cập nhật mục "phần còn thiếu" trong DECISIONS                                                                        |
 
+## P10. Thử tay và kiểm thử qua giao diện ✅
+
+| #    | Task                                                                                                   | Xong khi                                              |
+| ---- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| 10.1 | ✅ Khung chat hết giật (bỏ `content-visibility:auto` và ẩn thanh cuộn khi tự cuộn)                     | đo chiều cao khung chat không còn hụt rồi bung lại    |
+| 10.2 | ✅ Phiên mới xoá khung chat (cache lịch sử theo phiên)                                                 | bấm Phiên mới: 0 tin                                  |
+| 10.3 | ✅ Chọn giờ không bị hỏi lại, không liệt kê lại danh sách                                              | test tích hợp + e2e F2                                |
+| 10.4 | ✅ Bộ 200 tin sinh có seed (`scripts/gen-listings.mjs`), container nạp sẵn                             | 8 nhóm tin trùng đúng thiết kế, không trùng vô tình   |
+| 10.5 | ✅ Ngày: "xem nhà thứ 7", "2 tháng sau", "tuần sau", "cuối tháng"; giả định dạng dd/mm/yyyy             | 203 test core                                         |
+| 10.6 | ✅ Nói rõ căn được chọn; báo "gần X" chưa có dữ liệu; nới ngân sách bằng giá thật; ngày dọn vào (D44–45) | test tích hợp                                         |
+| 10.7 | ✅ Regex chỉ chuẩn hoá, model hiểu ý định + 8 ví dụ mẫu; S1 ghi bước model/code (D43)                  | đo 10 câu khó trước/sau, ghi số vào D43               |
+| 10.8 | ✅ E2e qua giao diện `scripts/e2e.mjs` (D46)                                                           | 47/47 bước ở mock và live                             |
+
 ## Đường găng
 
 P1 → (P2 ∥ P3) → P4 → P5 → P6 → P7 → P9. P8 có thể làm bất cứ lúc nào sau P2.

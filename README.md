@@ -65,6 +65,8 @@ Bộ này gồm test chuẩn hoá tiền và ngày tiếng Việt, cổng xác n
 
 Test tích hợp cần Postgres (`packages/db`, `packages/agent`: luồng nhiệm vụ mẫu, cổng xác nhận end-to-end, chống chèn chỉ dẫn) chạy trên máy phát triển, xem mục dưới.
 
+Ba tầng kiểm thử: test đơn vị và tích hợp (286 test: core 203, llm 17, db 14, agent 52), smoke test qua HTTP (`scripts/smoke-api.mjs`), và e2e qua giao diện bằng agent-browser (`scripts/e2e.mjs`, 47 bước, chạy được ở mock hoặc `--live` với model thật; thêm `--only='^F'` để chạy một nhóm).
+
 ## Phát triển (không bắt buộc cho giám khảo)
 
 Cần Node 24 và pnpm (`corepack enable`).
@@ -91,6 +93,7 @@ packages/llm/        Cổng duy nhất tới model: khoá trong RAM, chặn host
 packages/agent/      Hiểu yêu cầu, chạy kế hoạch (DAG), soạn tin, ghép trả lời, hành động cam kết
 packages/api/        Router oRPC theo feature (routers/<feature>/<feature>.route.ts + .service.ts)
 packages/db/         Schema Drizzle, migration SQL, nạp dữ liệu, dịch vụ tin đăng (che số theo vai)
+scripts/             gen-listings.mjs (sinh bộ 200 tin), smoke-api.mjs, e2e.mjs
 data/                Dữ liệu mẫu (200 tin nạp sẵn, bộ gốc 24 tin, bộ thêm cao cấp; tên và số điện thoại đều giả)
 docs/                Nhật ký token mẫu
 ```
