@@ -1,2 +1,2 @@
-export { planRouter } from "./index.route";
-export { planService } from "./index.service";
+export { planRouter } from "./plan.route";
+export { planService } from "./plan.service";

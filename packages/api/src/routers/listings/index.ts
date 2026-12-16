@@ -1,2 +1,2 @@
-export { listingsRouter } from "./index.route";
-export { listingsService } from "./index.service";
+export { listingsRouter } from "./listings.route";
+export { listingsService } from "./listings.service";

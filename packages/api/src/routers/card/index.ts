@@ -1,2 +1,2 @@
-export { cardRouter } from "./index.route";
-export { cardService } from "./index.service";
+export { cardRouter } from "./card.route";
+export { cardService } from "./card.service";

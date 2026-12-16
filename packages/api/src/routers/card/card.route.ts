@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { publicProcedure } from "#/index";
 
-import { cardService } from "./index.service";
+import { cardService } from "./card.service";
 
 const TokenSchema = z.string().min(10).max(200);
 const CardParamsSchema = z.object({

@@ -68,7 +68,7 @@ Mỗi task dự kiến khoảng 15–40 phút, có tiêu chí "xong" kiểm tra 
 | 5.2 | API `actions.revise`, `actions.confirm`: thực thi bằng params đã lưu + audit | gọi API trực tiếp không có token thì bị từ chối |
 | 5.3 | `book_viewing` (trừ slot) và `send_msg` (mô phỏng)                           | mỗi hành động có 1 dòng audit                   |
 
-## P6. API (oRPC) — 30' → P4, P5 ✅ (routers/<feature>/index.route.ts + index.service.ts; smoke test: scripts/smoke-api.mjs)
+## P6. API (oRPC) — 30' → P4, P5 ✅ (routers/<feature>/<feature>.route.ts + <feature>.service.ts; smoke test: scripts/smoke-api.mjs)
 
 | #   | Task                                                                  |
 | --- | --------------------------------------------------------------------- |

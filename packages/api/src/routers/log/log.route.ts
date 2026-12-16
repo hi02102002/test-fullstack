@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { publicProcedure } from "#/index";
 
-import { logService } from "./index.service";
+import { logService } from "./log.service";
 
 export const logRouter = {
 	/** Token theo nhiệm vụ, theo lượt, theo agent cho màn Plan & Log. */

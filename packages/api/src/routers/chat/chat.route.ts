@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { publicProcedure } from "#/index";
 
-import { chatService } from "./index.service";
+import { chatService } from "./chat.service";
 
 const BriefKeySchema = z.enum(BRIEF_KEYS as [BriefKey, ...BriefKey[]]);
 

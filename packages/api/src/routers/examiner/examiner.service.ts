@@ -10,7 +10,7 @@ import {
 import { safeError } from "@hoanghuy-test-mid/llm";
 import { ORPCError } from "@orpc/server";
 
-import { settingsService } from "../settings/index.service";
+import { settingsService } from "../settings/settings.service";
 
 // Công cụ cho giám khảo: nạp dữ liệu, phiên mới, reset, đổi vai, đặt giờ, mã nhiệm vụ.
 

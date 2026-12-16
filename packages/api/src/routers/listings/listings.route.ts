@@ -1,6 +1,6 @@
 import { publicProcedure } from "#/index";
 
-import { listingsService } from "./index.service";
+import { listingsService } from "./listings.service";
 
 export const listingsRouter = {
 	all: publicProcedure.handler(({ context }) =>

@@ -1,2 +1,2 @@
-export { briefRouter } from "./index.route";
-export { briefService, parseBriefInput } from "./index.service";
+export { briefRouter } from "./brief.route";
+export { briefService, parseBriefInput } from "./brief.service";

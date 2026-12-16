@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { publicProcedure } from "#/index";
 
-import { briefService } from "./index.service";
+import { briefService } from "./brief.service";
 
 const BriefKeySchema = z.enum(BRIEF_KEYS as [BriefKey, ...BriefKey[]]);
 

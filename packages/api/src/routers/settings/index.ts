@@ -1,2 +1,2 @@
-export { settingsRouter } from "./index.route";
-export { settingsService } from "./index.service";
+export { settingsRouter } from "./settings.route";
+export { settingsService } from "./settings.service";

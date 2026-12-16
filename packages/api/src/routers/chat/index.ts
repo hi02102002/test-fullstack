@@ -1,2 +1,2 @@
-export { chatRouter } from "./index.route";
-export { chatService } from "./index.service";
+export { chatRouter } from "./chat.route";
+export { chatService } from "./chat.service";

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { publicProcedure } from "#/index";
 
-import { examinerService } from "./index.service";
+import { examinerService } from "./examiner.service";
 
 export const examinerRouter = {
 	load: publicProcedure

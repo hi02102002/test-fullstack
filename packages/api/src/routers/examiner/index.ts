@@ -1,2 +1,2 @@
-export { examinerRouter } from "./index.route";
-export { examinerService } from "./index.service";
+export { examinerRouter } from "./examiner.route";
+export { examinerService } from "./examiner.service";

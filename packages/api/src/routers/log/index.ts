@@ -1,2 +1,2 @@
-export { logRouter } from "./index.route";
-export { exportLog, logService, logSummary } from "./index.service";
+export { logRouter } from "./log.route";
+export { exportLog, logService, logSummary } from "./log.service";

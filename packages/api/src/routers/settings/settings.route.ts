@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { publicProcedure } from "#/index";
 
-import { settingsService } from "./index.service";
+import { settingsService } from "./settings.service";
 
 export const settingsRouter = {
 	get: publicProcedure.handler(({ context }) =>
