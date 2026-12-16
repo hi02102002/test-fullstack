@@ -245,6 +245,7 @@ describe("sample task (mock mode, no key)", () => {
 		const r2 = await handleMessage(db, "Căn thứ 2 đi");
 		expect(r2.listings.map((l) => l.id)).toContain(r1.listings[1]?.id);
 		expect(r2.assumptions.join(" ")).toContain("chưa hiển thị danh sách");
+		expect(r2.text).toContain(`Bạn chọn căn #2: ${r1.listings[1]?.title}`);
 	});
 
 	it("'Căn thứ 2 đi' with nothing remembered says so instead of a generic greeting", async () => {
@@ -389,6 +390,14 @@ describe("sample task (mock mode, no key)", () => {
 		);
 		expect(r.plan?.status).toBe("replanned");
 		expect(r.question?.quick_replies[0]?.action.type).toBe("relax");
+		const labels = r.question?.quick_replies.map((q) => q.label) ?? [];
+		expect(new Set(labels).size).toBe(labels.length);
+		const after = await handleAction(
+			db,
+			r.question?.quick_replies[0]?.action as never,
+			labels[0] ?? "",
+		);
+		expect(after.listings.length).toBeGreaterThan(0);
 	});
 
 	it("unknown landmark is reported, not guessed", async () => {
@@ -397,6 +406,14 @@ describe("sample task (mock mode, no key)", () => {
 			"tìm căn Bình Thạnh tối đa 12 triệu, so sánh quãng đường tới Nhà thờ Đức Bà",
 		);
 		expect(r.text).toContain("Chưa có dữ liệu vị trí");
+	});
+
+	it("'gần X' with an X that matches nothing is reported, not silently dropped", async () => {
+		const r = await handleMessage(
+			db,
+			"tìm căn 2 phòng ngủ ở Bình Thạnh tối đa 12 triệu, gần chợ Lớn",
+		);
+		expect(r.text).toContain('Chưa có dữ liệu vị trí cho "chợ lớn"');
 	});
 });
 

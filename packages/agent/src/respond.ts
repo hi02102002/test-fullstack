@@ -12,10 +12,11 @@ import {
 	pickQuestion,
 	type Question,
 	requiredMissing,
+	searchListings,
 } from "@hoanghuy-test-mid/core";
 
 import type { CompareRow, ConfirmCard, RunCtx } from "./run";
-import { fillTime } from "./run";
+import { criteria, fillTime } from "./run";
 
 // Ghép câu trả lời bằng template (không gọi model): kết quả + giả định + tối đa MỘT câu hỏi.
 
@@ -311,13 +312,16 @@ function question(rc: RunCtx): Question | null {
 				type: "missing_required",
 				key,
 				question: `Không có căn nào trong ngân sách ${formatVnd(v)}. Bạn có muốn nới ngân sách không?`,
-				quick_replies: [v * 1.1, v * 1.2].map((x) => {
-					const value = Math.round(x / 5e5) * 5e5;
-					return {
-						label: `Tối đa ${formatVnd(value)}`,
-						action: { type: "relax", key: "budget_max", value },
-					};
-				}),
+				// Mức gợi ý lấy từ dữ liệu thật: giá các căn khớp mọi tiêu chí khác (rẻ nhất, trung vị).
+				quick_replies: budgetSteps(
+					searchListings(active, { ...criteria(rc.brief), budget_max: null })
+						.candidates.map((l) => l.price_vnd)
+						.sort((a, b) => a - b),
+					v,
+				).map((value) => ({
+					label: `Tối đa ${formatVnd(value)}`,
+					action: { type: "relax", key: "budget_max", value },
+				})),
 			};
 		}
 		if (key === "areas") {
@@ -452,6 +456,12 @@ export function compose(rc: RunCtx): TurnReply {
 			`Bạn chọn: ${sel.title} — ${formatVnd(sel.price_vnd)} · ${sel.area}.`,
 		);
 		cards.push(card(rc, sel, null));
+	} else if (sel && rc.nlu.ordinal !== null) {
+		// Vừa tìm lại vừa chọn theo thứ tự trong cùng lượt: nói rõ căn nào được chọn.
+		const n = r?.top.findIndex((x) => x.listing.id === sel.id) ?? -1;
+		lines.push(
+			`Bạn chọn${n >= 0 ? ` căn #${n + 1}` : ""}: ${sel.title} — ${formatVnd(sel.price_vnd)} · ${sel.area}.`,
+		);
 	}
 
 	const sl = rc.out.slots;
@@ -517,4 +527,13 @@ export function compose(rc: RunCtx): TurnReply {
 		assumptions: assumptionsOf(rc),
 		notes: rc.notes,
 	};
+}
+
+/** Mức ngân sách để nới: giá căn rẻ nhất và giá trung vị (làm tròn lên 500 nghìn); không có dữ liệu thì +10%/+20%. */
+function budgetSteps(prices: number[], current: number): number[] {
+	const up = (x: number) => Math.ceil(x / 5e5) * 5e5;
+	const raw = prices.length
+		? [prices[0] ?? 0, prices[Math.floor(prices.length / 2)] ?? 0]
+		: [current * 1.1, current * 1.2];
+	return [...new Set(raw.map(up))].filter((x) => x > current);
 }

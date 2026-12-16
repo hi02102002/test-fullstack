@@ -235,7 +235,11 @@ function normalizeModelPatch(
 		}
 		case "anchor_place": {
 			const p = findPlace(raw, ctx.places);
-			if (!p) unknownPlaces.push(raw);
+			// Model hay trả cả giới từ ("gần chợ Lớn"): bỏ đi để báo đúng tên địa điểm.
+			if (!p)
+				unknownPlaces.push(
+					raw.replace(/^(gần|tới|đến|ra|vô|vào|quanh)\s+/iu, ""),
+				);
 			return p ? said("anchor_place", p.id) : null;
 		}
 		case "move_in_date":
@@ -353,6 +357,14 @@ export async function understand(input: NluInput): Promise<NluResult> {
 			),
 		),
 	];
+	for (const x of p.near)
+		if (
+			!isAreaOrPlace(x) &&
+			!inListings(x) &&
+			!unknownAreas.some((a) => fold(a) === fold(x)) &&
+			!unknownPlaces.some((u) => fold(u) === fold(x))
+		)
+			unknownPlaces.push(x);
 	for (let i = unknownAreas.length - 1; i >= 0; i--)
 		if (keywords.some((k) => fold(k) === fold(unknownAreas[i] ?? "")))
 			unknownAreas.splice(i, 1);

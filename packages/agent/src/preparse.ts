@@ -38,6 +38,8 @@ export type Preparsed = {
 	wantsToBuy: boolean;
 	/** Cụm địa danh sau "ở/tại/gần/đường/khu" (vd "phan xích long"); turn đối chiếu với tiêu đề/địa chỉ tin. */
 	phrases: string[];
+	/** Cụm sau "gần/quanh": nếu không khớp khu vực, địa điểm hay tin nào thì là địa điểm chưa có dữ liệu. */
+	near: string[];
 };
 
 export type Cue =
@@ -257,17 +259,19 @@ export function preparse(
 		unknownAreas: unknownAreasOf(t, ctx),
 		wantsToBuy: /(?<![\p{L}])mua(?![\p{L}])/u.test(t) && !/thuê/u.test(t),
 		phrases: phrasesOf(t),
+		near: phrasesOf(t, true),
 	};
 }
 
 const PHRASE_STOP =
 	/\s+(rồi|và|với|nhé|nha|nhá|giá|tối đa|tối thiểu|dưới|trên|khoảng|tầm|có|cho|vào|lúc|thứ|chủ nhật|ngày|mai|hôm|tuần|đi|không|ko|được|\d).*$/u;
 
-function phrasesOf(t: string): string[] {
+function phrasesOf(t: string, nearOnly = false): string[] {
 	const out: string[] = [];
-	for (const m of t.matchAll(
-		/(?<![\p{L}])(?:ở|tại|gần|đường|khu|quanh|khu vực)\s+([^,.;!?\n]{3,40})/gu,
-	)) {
+	const re = nearOnly
+		? /(?<![\p{L}])(?:gần|quanh)\s+([^,.;!?\n]{3,40})/gu
+		: /(?<![\p{L}])(?:ở|tại|gần|đường|khu|quanh|khu vực)\s+([^,.;!?\n]{3,40})/gu;
+	for (const m of t.matchAll(re)) {
 		const p = (m[1] ?? "").replace(PHRASE_STOP, "").trim();
 		if (p.length >= 3) out.push(p);
 	}

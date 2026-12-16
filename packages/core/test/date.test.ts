@@ -78,6 +78,13 @@ describe("parseDateTime: relative and absolute", () => {
 		expect(d("lấy tin thứ ba")).toBeNull();
 		expect(d("xem căn thứ 2 vào thứ 7 này")?.date).toBe("2026-12-19");
 		expect(d("thứ 2 tuần sau")?.date).toBe("2026-12-21");
+		expect(d("nhà thứ 2 đẹp hơn")).toBeNull();
+	});
+
+	it("'xem nhà thứ 7' and a weekday with 'này/tuần sau' are dates", () => {
+		expect(d("xem nhà thứ 7 tuần sau")?.date).toBe("2026-12-26");
+		expect(d("tìm căn 2pn, xem nhà thứ 7")?.date).toBe("2026-12-19");
+		expect(d("căn thứ 7 tuần sau")?.date).toBe("2026-12-26");
 	});
 
 	it("does not read 'này' as 'nay'", () => {

@@ -45,9 +45,15 @@ const DOW_NAMES = [
 
 const B = String.raw`(?<![\p{L}\d])`;
 const E = String.raw`(?![\p{L}\d])`;
-// "căn thứ 2", "tin thứ 3", "lựa chọn thứ hai" là số thứ tự, không phải thứ trong tuần.
+// "căn thứ 2", "tin thứ 3", "lựa chọn thứ hai" là số thứ tự, không phải thứ trong tuần; "xem nhà thứ 7" vẫn là ngày.
+const WEEKDAY = String.raw`(?:thứ\s*(2|3|4|5|6|7|hai|ba|tư|năm|sáu|bảy)|t([2-7])|(chủ\s*nhật|cn))${E}`;
 const WEEKDAY_RE = new RegExp(
-	String.raw`${B}(?<!(?:căn|tin|nhà|lựa chọn|phương án|cái|số)\s{1,3})(?:thứ\s*(2|3|4|5|6|7|hai|ba|tư|năm|sáu|bảy)|t([2-7])|(chủ\s*nhật|cn))${E}(?:\s*(tuần này|tuần sau|tuần tới|này))?`,
+	String.raw`${B}(?<!(?:căn|tin|(?<!xem\s{1,3})nhà|lựa chọn|phương án|cái|số)\s{1,3})${WEEKDAY}(?:\s*(tuần này|tuần sau|tuần tới|này))?`,
+	"u",
+);
+// Số thứ tự không đi kèm "này/tuần sau": "căn thứ 7 tuần sau" là ngày.
+const WEEKDAY_WITH_WEEK_RE = new RegExp(
+	String.raw`${B}${WEEKDAY}\s*(tuần này|tuần sau|tuần tới|này)`,
 	"u",
 );
 const WEEKEND_RE = new RegExp(
@@ -101,7 +107,7 @@ function resolveDate(
 	const today = vnDate(now);
 	const hour = vnParts(now).hh;
 
-	const wd = WEEKDAY_RE.exec(t);
+	const wd = WEEKDAY_RE.exec(t) ?? WEEKDAY_WITH_WEEK_RE.exec(t);
 	if (wd) {
 		const target = wd[3] ? 0 : (DOW_WORDS[wd[1] ?? wd[2] ?? ""] ?? -1);
 		if (target >= 0) {

@@ -144,7 +144,7 @@ export type RunCtx = {
 
 const byId = (rc: RunCtx) => new Map(rc.listings.map((l) => [l.id, l]));
 
-function criteria(b: SearchBrief) {
+export function criteria(b: SearchBrief) {
 	return {
 		areas: b.areas.value,
 		budget_min: b.budget_min.value,
