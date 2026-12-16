@@ -1,0 +1,24 @@
+{
+	"name": "@hoanghuy-test-mid/llm",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./*": "./src/*.ts"
+	},
+	"scripts": {
+		"build": "tsc -b",
+		"check-types": "tsc -b",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@ai-sdk/openai-compatible": "^3.0.105",
+		"@hoanghuy-test-mid/core": "workspace:*",
+		"ai": "^7.1.5",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@hoanghuy-test-mid/config": "workspace:*",
+		"typescript": "catalog:",
+		"vitest": "^5.1.2"
+	}
+}

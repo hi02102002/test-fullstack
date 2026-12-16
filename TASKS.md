@@ -36,7 +36,7 @@ Mỗi task dự kiến khoảng 15–40 phút, có tiêu chí "xong" kiểm tra 
 | 2.5 | `app_settings`: đồng hồ giả lập, task_id, run_id; tiện ích `now()` | đổi clock thì `now()` đổi theo |
 | 2.6 | Thao tác Phiên mới / Reset (D18) | Reset giữ listings, xoá state |
 
-## P3. LLM (`packages/llm`) — 1h → P1
+## P3. LLM (`packages/llm`) — 1h → P1 ✅ (17 test, chưa chạy với model thật)
 
 | # | Task | Xong khi |
 |---|---|---|
