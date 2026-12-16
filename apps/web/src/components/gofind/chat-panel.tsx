@@ -44,9 +44,7 @@ export function ChatPanel({ onTurn }: { onTurn: (r: TurnResult) => void }) {
 	const [entries, setEntries] = useState<Entry[]>([]);
 	const [text, setText] = useState("");
 
-	// Hội thoại của phiên hiện tại (đã che số khi lưu ở backend).
-	// Chỉ dùng để khởi tạo khi mở trang / đổi phiên. Không tải lại khi focus tab: tải lại sẽ thay toàn bộ
-	// danh sách bằng id khác, mọi tin nhắn bị vẽ lại và khung chat bị giật.
+	// Chỉ tải khi mở trang / đổi phiên: tải lại khi focus tab sẽ vẽ lại cả danh sách và làm khung chat giật.
 	const history = useQuery({
 		...orpc.chat.history.queryOptions(),
 		staleTime: Number.POSITIVE_INFINITY,

@@ -168,7 +168,7 @@ export function createListingService(db: Database) {
 				.orderBy(listings.ownerId);
 			return rows;
 		},
-		/** Đặt lịch xong thì khung giờ đó không còn trống (D: đặt lịch trừ slot). */
+		/** Đặt lịch xong thì khung giờ đó không còn trống. */
 		async removeSlot(listingId: string, slot: string): Promise<boolean> {
 			const [r] = await db
 				.select({ slots: listings.viewingSlots })

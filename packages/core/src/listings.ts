@@ -9,7 +9,7 @@ import type { Listing, PetPolicy, Place } from "./schema";
 import { fold, phraseRegex } from "./text";
 import { DAY_MS, daysBetween, parseVn, vnDate } from "./time";
 
-// ---------- Khoảng cách ----------
+// Khoảng cách
 
 export const ROAD_FACTOR = 1.3;
 
@@ -44,7 +44,7 @@ export function distancesTo(listings: Listing[], place: Place): Distance[] {
 	});
 }
 
-// ---------- Địa điểm và khu vực ----------
+// Địa điểm và khu vực
 
 /** Tìm place được nhắc trong câu (tên hoặc alias, khớp cả cụm, ưu tiên cụm dài nhất). */
 export function findPlace(text: string, places: Place[]): Place | null {
@@ -70,7 +70,7 @@ export function sameArea(a: string, b: string): boolean {
 	return fold(a) === fold(b);
 }
 
-// ---------- Giá cũ, tin trùng ----------
+// Giá cũ, tin trùng
 
 export const STALE_PRICE_DAYS = 30;
 
@@ -136,7 +136,7 @@ export function markDuplicates(listings: Listing[]): Listing[] {
 	return out.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
 }
 
-// ---------- Lọc ----------
+// Lọc
 
 export type SearchCriteria = {
 	areas?: string[] | null;
@@ -203,7 +203,7 @@ export function searchListings(
 	return { candidates, pet_unknown, excluded_by, count: candidates.length };
 }
 
-// ---------- Xếp hạng (D11) ----------
+// Xếp hạng (D11)
 
 export const WEIGHTS = {
 	price: 0.35,
@@ -330,7 +330,7 @@ export function topN(
 	return { top: [...strict, ...fillers], pet_unknown_used: fillers.length > 0 };
 }
 
-// ---------- Lịch xem, tin mới ----------
+// Lịch xem, tin mới
 
 export function slotsOn(l: Listing, date: string, now: Date): string[] {
 	return l.viewing_slots
@@ -363,7 +363,7 @@ export function ageDays(iso: string, now: Date): number {
 	return Math.floor((now.getTime() - parseVn(iso).getTime()) / DAY_MS);
 }
 
-// ---------- Che số theo vai (tầng service gọi hàm này cho MỌI lần đọc tin) ----------
+// Che số theo vai: tầng service gọi hàm này cho mọi lần đọc tin.
 
 export function viewListing(l: Listing, viewer: Viewer): Listing {
 	if (canSeeFullPhone(viewer, l.contact.owner_id)) return l;

@@ -309,10 +309,10 @@ export async function understand(input: NluInput): Promise<NluResult> {
 		)
 		.filter((x): x is BriefPatch => x !== null);
 
-	// Model có thể bỏ sót bước mà code thấy rõ (vd có tiêu chí mới nhưng không có "search").
+	// Model không trả bước nào thì dùng bước của regex.
 	const steps = out.steps.length ? [...out.steps] : fallback.steps;
-	// Model đôi khi bỏ sót bước mà code nhận ra chắc chắn qua từ khoá (so sánh, quãng đường tới mốc,
-	// đặt lịch, soạn tin, N căn tốt nhất) → code bổ sung, 0 token. Không tự thêm send_msg: gửi tin luôn do user bật trên thẻ.
+	// Bước model bỏ sót mà regex nhận ra chắc chắn thì code bổ sung (0 token).
+	// Không tự thêm send_msg: gửi tin luôn do user bật trên thẻ.
 	const MERGEABLE = [
 		"rank",
 		"distance",

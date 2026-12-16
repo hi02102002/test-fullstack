@@ -226,7 +226,6 @@ async function execute(
 			);
 	}
 
-	// ---- Lưu bộ nhớ ----
 	await saveBrief(db, rc.viewer, rc.sessionId, rc.brief);
 	const shown = reply.listings.length
 		? reply.listings.map((l) => l.id)
@@ -351,7 +350,6 @@ async function execute(
 	};
 }
 
-/** Một lượt chat bằng văn bản. */
 export async function handleMessage(
 	db: Database,
 	rawText: string,
@@ -501,7 +499,7 @@ export async function handleAction(
 			steps = INTENT_STEPS[action.intent] ?? DEFAULT_STEPS;
 			break;
 	}
-	// Áp patch ngay để Brief nhất quán (update_brief trong plan chạy với patch rỗng).
+	// Áp patch ngay để Brief nhất quán (bước understand trong plan chạy với patch rỗng).
 	if (patches.length)
 		brief = applyPatch(brief, patches, { now: ctx.now, turn: ctx.turn }).brief;
 

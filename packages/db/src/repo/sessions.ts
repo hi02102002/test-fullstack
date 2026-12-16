@@ -146,8 +146,6 @@ export async function resetAll(db: Database) {
 	return startSession(db);
 }
 
-// ---------- Brief ----------
-
 async function loadBrief(
 	db: Database,
 	userId: string,
@@ -210,8 +208,6 @@ export async function saveBrief(
 	}
 	await storeBrief(db, viewer.id, brief);
 }
-
-// ---------- Đã xem ----------
 
 export async function markSeen(
 	db: Database,
