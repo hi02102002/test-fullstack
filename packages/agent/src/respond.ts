@@ -190,6 +190,36 @@ function question(rc: RunCtx): Question | null {
 					}
 				: null,
 	};
+	// Ngày user chọn đã hết lịch: hỏi trước khi tạo thẻ, nêu rõ và đưa khung giờ thật + căn khác còn lịch đúng ngày.
+	if (s?.fallback && s.needs_time_choice && sel) {
+		const day = s.date ? s.date.split("-").reverse().join("/") : "đã chọn";
+		const alternatives = (rc.out.rank?.top ?? [])
+			.map((x) => x.listing)
+			.filter(
+				(l) =>
+					l.id !== sel.id &&
+					s.date &&
+					l.viewing_slots.some(
+						(v) => v.startsWith(s.date ?? "") && new Date(v) > rc.now,
+					),
+			)
+			.slice(0, 2);
+		return {
+			type: "missing_commit_param",
+			key: "slot",
+			question: `Căn "${sel.title}" không còn lịch xem ngày ${day}. Bạn muốn xem căn này vào khung khác, hay chuyển sang căn khác còn lịch ngày ${day}?`,
+			quick_replies: [
+				...s.slots.slice(0, 3).map((slot) => ({
+					label: formatVnDateTime(slot),
+					action: { type: "choose_slot" as const, slot },
+				})),
+				...alternatives.map((l) => ({
+					label: `Đổi sang: ${l.title}`,
+					action: { type: "select_listing" as const, listing_id: l.id },
+				})),
+			],
+		};
+	}
 	const list = detectAmbiguities(input);
 	// Chỉ hỏi thiếu tiêu chí bắt buộc khi đang tìm kiếm (không hỏi lại điều đã rõ).
 	const searching = rc.plan.subtasks.some(
@@ -336,8 +366,12 @@ export function compose(rc: RunCtx): TurnReply {
 	if (sl) {
 		const l = map.get(sl.listing_id);
 		if (sl.slots.length && l) {
+			// Chỉ rút gọn thành giờ khi mọi khung đều đúng ngày đã chọn; fallback có thể sang ngày khác.
+			const sameDay = sl.date !== null && !sl.fallback;
+			const label = (x: string) =>
+				sameDay ? formatVnDateTime(x).slice(-5) : formatVnDateTime(x);
 			lines.push(
-				`Lịch xem còn trống của "${l.title}"${sl.date ? ` ngày ${sl.date.split("-").reverse().join("/")}` : ""}: ${sl.slots.map((x) => formatVnDateTime(x).slice(-5)).join(", ")}.`,
+				`Lịch xem còn trống của "${l.title}"${sameDay && sl.date ? ` ngày ${sl.date.split("-").reverse().join("/")}` : ""}: ${sl.slots.map(label).join(", ")}.`,
 			);
 		}
 	}

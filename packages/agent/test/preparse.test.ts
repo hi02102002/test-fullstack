@@ -34,6 +34,7 @@ describe("preparse", () => {
 		expect(val(p, "pets")).toEqual(["cat"]);
 		expect(val(p, "anchor_place")).toBe("P01");
 		expect(val(p, "viewing_date")).toBe("2026-12-19");
+		expect(val(p, "viewing_time")).toBeUndefined(); // "tối đa" không phải buổi tối
 		expect(p.patches.every((x) => x.source === "user_said")).toBe(true);
 		expect(p.rankN).toBe(3);
 		expect(p.cues).toEqual(

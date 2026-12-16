@@ -45,8 +45,9 @@ const DOW_NAMES = [
 
 const B = String.raw`(?<![\p{L}\d])`;
 const E = String.raw`(?![\p{L}\d])`;
+// "căn thứ 2", "tin thứ 3", "lựa chọn thứ hai" là số thứ tự, không phải thứ trong tuần.
 const WEEKDAY_RE = new RegExp(
-	String.raw`${B}(?:thứ\s*(2|3|4|5|6|7|hai|ba|tư|năm|sáu|bảy)|t([2-7])|(chủ\s*nhật|cn))${E}(?:\s*(tuần này|tuần sau|tuần tới|này))?`,
+	String.raw`${B}(?<!(?:căn|tin|nhà|lựa chọn|phương án|cái|số)\s{1,3})(?:thứ\s*(2|3|4|5|6|7|hai|ba|tư|năm|sáu|bảy)|t([2-7])|(chủ\s*nhật|cn))${E}(?:\s*(tuần này|tuần sau|tuần tới|này))?`,
 	"u",
 );
 const WEEKEND_RE = new RegExp(
@@ -64,7 +65,11 @@ const TIME_RE = new RegExp(
 	String.raw`(?<![\d/])(\d{1,2})\s*(?::(\d{2})|(?:h|giờ|g)(?:\s*(\d{1,2}|rưỡi))?)${E}`,
 	"u",
 );
-const PART_RE = new RegExp(String.raw`${B}(sáng|trưa|chiều|tối)${E}`, "u");
+// "tối đa", "tối thiểu" là từ về tiền, không phải buổi tối.
+const PART_RE = new RegExp(
+	String.raw`${B}(sáng|trưa|chiều|tối)${E}(?!\s*(?:đa|thiểu))`,
+	"u",
+);
 const PARTS: Record<string, DayPart> = {
 	sáng: "morning",
 	trưa: "noon",

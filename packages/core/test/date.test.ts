@@ -73,6 +73,13 @@ describe("parseDateTime: relative and absolute", () => {
 		expect(d(text)?.date).toBe(date);
 	});
 
+	it("ordinals like 'căn thứ 2' are not weekdays", () => {
+		expect(d("Căn thứ 2 đi")).toBeNull();
+		expect(d("lấy tin thứ ba")).toBeNull();
+		expect(d("xem căn thứ 2 vào thứ 7 này")?.date).toBe("2026-12-19");
+		expect(d("thứ 2 tuần sau")?.date).toBe("2026-12-21");
+	});
+
 	it("does not read 'này' as 'nay'", () => {
 		expect(d("căn này")).toBeNull();
 	});
@@ -99,6 +106,12 @@ describe("parseDateTime: times", () => {
 			time: null,
 			part: "afternoon",
 		});
+	});
+
+	it("'tối đa' / 'tối thiểu' are about money, not the evening", () => {
+		expect(d("tối đa 12 triệu")).toBeNull();
+		expect(d("tối thiểu 50m2, xem thứ 7 này")?.part ?? null).toBeNull();
+		expect(d("tối đa 12 triệu, xem tối thứ 7")?.part).toBe("evening");
 	});
 
 	it("does not read prices or bedroom counts as times", () => {

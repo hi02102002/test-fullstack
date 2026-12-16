@@ -253,7 +253,16 @@ async function execute(
 			sessionId: rc.sessionId,
 			sender: "assistant",
 			content: reply.text,
-			payload: reply,
+			// Đủ trường để tải lại hội thoại hiển thị giống lúc chạy (lượt, token, nguồn hiểu yêu cầu).
+			payload: {
+				...reply,
+				session_id: rc.sessionId,
+				turn: ctx.turn,
+				task_id: rc.taskId,
+				tokens: rc.tokensUsed,
+				nlu_source: nlu.source,
+				mode: publicConfig().mode,
+			},
 			turn: ctx.turn,
 			taskId: rc.taskId,
 		},

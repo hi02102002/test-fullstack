@@ -77,6 +77,8 @@ export type ConfirmCard = {
 	token: string;
 	expires_at: number;
 	inferred_fields: string[];
+	/** Các khung giờ còn trống của căn này, để sửa giờ ngay trên thẻ. */
+	slot_options: string[];
 	listing_title: string;
 	owner_name: string;
 };
@@ -329,13 +331,16 @@ const handlers: Record<string, Handler> = {
 				});
 			if (inPart && inPart.length > 1) chosen = null;
 		}
-		if (!chosen && slots.length === 1) chosen = slots[0] ?? null;
+		// Fallback sang ngày khác = đổi điều user đã nói rõ → không tự chọn, phải hỏi (ma trận rủi ro × độ chắc).
+		if (!chosen && slots.length === 1 && !fallback) chosen = slots[0] ?? null;
 		rc.out.slots = {
 			listing_id: listing.id,
 			date,
 			slots,
 			chosen,
-			needs_time_choice: !chosen && slots.length > 1,
+			needs_time_choice:
+				!chosen &&
+				(slots.length > 1 || (fallback !== null && slots.length > 0)),
 			fallback,
 		};
 		if (fallback) rc.notes.push(fallback);
@@ -445,6 +450,7 @@ const handlers: Record<string, Handler> = {
 				token,
 				expires_at: record.expiresAt,
 				inferred_fields: [...new Set(inferred)],
+				slot_options: nearestSlots(listing, rc.now, 12),
 				listing_title: listing.title,
 				owner_name: listing.contact.name,
 			},

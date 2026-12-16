@@ -78,7 +78,7 @@ Mỗi task dự kiến khoảng 15–40 phút, có tiêu chí "xong" kiểm tra 
 | 6.4 | `settings.get / set / test / clearKey` (key không bao giờ đi ra)      |
 | 6.5 | `examiner.load / newSession / reset / setRole / setClock / setTaskId` |
 
-## P7. UI — 1h15 → P6
+## P7. UI — 1h15 → P6 ✅ (shadcn/ui; kiểm tra bằng ảnh chụp Chrome headless)
 
 | #      | Task                                                           |
 | ------ | -------------------------------------------------------------- |

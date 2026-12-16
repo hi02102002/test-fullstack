@@ -165,6 +165,9 @@ describe("sample task (mock mode, no key)", () => {
 		const r2 = await handleMessage(db, "Căn thứ 2 đi");
 		expect(r2.nlu_source).toBe("fastpath");
 		expect(r2.listings[0]?.id).toBe(r1.listings[1]?.id);
+		// "thứ 2" ở đây là số thứ tự, không phải thứ Hai: không được sinh ngày xem hay câu hỏi mâu thuẫn.
+		expect(r2.question?.type ?? null).not.toBe("conflict");
+		expect(r2.assumptions.join(" ")).not.toContain("thứ 2");
 	});
 
 	it("changing the brief while a card is open invalidates that card", async () => {
@@ -182,6 +185,27 @@ describe("sample task (mock mode, no key)", () => {
 				now: Date.now(),
 			}),
 		).rejects.toMatchObject({ reason: "superseded" });
+		expect(await bookings()).toHaveLength(0);
+	});
+
+	it("if the chosen day is fully booked, it asks instead of booking another day", async () => {
+		const first = await handleMessage(db, SAMPLE);
+		const topId = first.listings[0]?.id;
+		const top = sample.listings.find((l: { id: string }) => l.id === topId);
+		await loadData(
+			db,
+			{ listings: [{ ...top, viewing_slots: ["2026-12-20T09:00:00+07:00"] }] },
+			"append",
+		);
+		await newSession(db);
+		const r = await handleMessage(db, SAMPLE);
+		expect(r.listings[0]?.id).toBe(topId);
+		expect(r.card).toBeNull();
+		expect(r.question?.type).toBe("missing_commit_param");
+		expect(r.question?.question).toContain("19/12");
+		const kinds = r.question?.quick_replies.map((q) => q.action.type) ?? [];
+		expect(kinds).toContain("choose_slot");
+		expect(kinds).toContain("select_listing");
 		expect(await bookings()).toHaveLength(0);
 	});
 
