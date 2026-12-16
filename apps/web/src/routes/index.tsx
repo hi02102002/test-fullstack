@@ -5,6 +5,7 @@ import { useState } from "react";
 import { BriefPanel } from "@/components/gofind/brief-panel";
 import { ChatPanel } from "@/components/gofind/chat-panel";
 import { ExaminerBar } from "@/components/gofind/examiner-bar";
+import { OwnerPanel } from "@/components/gofind/owner-panel";
 import { PlanPanel } from "@/components/gofind/plan-panel";
 import { SettingsPanel } from "@/components/gofind/settings-panel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -88,6 +89,9 @@ function App() {
 						<TabsTrigger value="brief">Search Brief</TabsTrigger>
 						<TabsTrigger value="plan">Kế hoạch &amp; nhật ký</TabsTrigger>
 						<TabsTrigger value="settings">Cài đặt model</TabsTrigger>
+						{settings.data.role === "owner" && (
+							<TabsTrigger value="mine">Tin của tôi</TabsTrigger>
+						)}
 					</TabsList>
 					<TabsContent value="brief" className="min-h-0 overflow-y-auto">
 						<BriefPanel />
@@ -95,6 +99,11 @@ function App() {
 					<TabsContent value="plan" className="min-h-0 overflow-y-auto">
 						<PlanPanel plan={plan} taskId={settings.data.task_id} />
 					</TabsContent>
+					{settings.data.role === "owner" && (
+						<TabsContent value="mine" className="min-h-0 overflow-y-auto">
+							<OwnerPanel ownerId={settings.data.owner_id} />
+						</TabsContent>
+					)}
 					<TabsContent value="settings" className="min-h-0 overflow-y-auto">
 						<SettingsPanel settings={settings.data} />
 					</TabsContent>

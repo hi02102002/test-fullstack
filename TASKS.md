@@ -88,7 +88,7 @@ Mỗi task dự kiến khoảng 15–40 phút, có tiêu chí "xong" kiểm tra 
 | 7.4    | Tab Brief (trạng thái, nguồn, thời điểm, sửa, xoá)             |
 | 7.5    | Tab Plan & Log (DAG, trạng thái, token/ngân sách, các lần gọi) |
 | 7.6    | Tab Settings (baseURL, model, key che, kiểm tra kết nối, xoá)  |
-| 7.7 ✂️ | Màn "Tin của tôi" cho owner                                    |
+| 7.7 ✅ | Màn "Tin của tôi" cho owner                                    |
 
 ## P8. Docker — 30' → P2 ✅ (build sạch + smoke test + test trong container)
 
@@ -98,14 +98,14 @@ Mỗi task dự kiến khoảng 15–40 phút, có tiêu chí "xong" kiểm tra 
 | 8.2 | Compose (postgres + web), entrypoint chạy migrate + seed | `docker compose up` trên máy sạch mở được UI |
 | 8.3 | `host.docker.internal` cho Ollama                        | gọi được Ollama trên host                    |
 
-## P9. Hoàn tất — 45' → tất cả
+## P9. Hoàn tất — 45' → tất cả ✅
 
-| #   | Task                                                                                   |
-| --- | -------------------------------------------------------------------------------------- |
-| 9.1 | ✅ README (chạy bằng Docker, nhập key, công cụ giám khảo, chạy test) |
+| #   | Task                                                                                                                    |
+| --- | ----------------------------------------------------------------------------------------------------------------------- |
+| 9.1 | ✅ README (chạy bằng Docker, nhập key, công cụ giám khảo, chạy test)                                                    |
 | 9.2 | ✅ Chạy nhiệm vụ mẫu với model thật (chib/deepseek-v4.1-flash), export log → `docs/sample-run.json`, cập nhật Phụ lục B |
-| 9.3 | Grep repo, log và DB: không có key, không có SĐT đầy đủ                                |
-| 9.4 | Cập nhật mục "phần còn thiếu" trong DECISIONS                                          |
+| 9.3 | ✅ Grep repo, log và DB: không có key, không có SĐT đầy đủ                                                              |
+| 9.4 | ✅ Cập nhật mục "phần còn thiếu" trong DECISIONS                                                                        |
 
 ## Đường găng
 
