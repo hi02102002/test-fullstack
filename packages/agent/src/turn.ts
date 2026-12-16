@@ -477,8 +477,17 @@ export async function handleAction(
 					source: "quick_reply",
 				},
 			);
-			if (!steps.includes("book_viewing"))
-				steps = [...steps, "slots", "book_viewing"];
+			// Đã có căn thì chỉ dựng lại thẻ cho căn đó, không tìm/xếp hạng lại (tránh lặp danh sách).
+			steps = selectedId
+				? [
+						`select:${selectedId}`,
+						"slots",
+						"book_viewing",
+						...(steps.includes("draft_msg") ? ["draft_msg"] : []),
+					]
+				: steps.includes("book_viewing")
+					? steps
+					: [...steps, "slots", "book_viewing"];
 			break;
 		}
 		case "select_listing":

@@ -209,6 +209,33 @@ describe("sample task (mock mode, no key)", () => {
 		expect(await bookings()).toHaveLength(0);
 	});
 
+	it("picking a time slot builds the card once: no repeated question, no repeated list", async () => {
+		const first = await handleMessage(
+			db,
+			"Tìm căn 2 phòng ngủ ở Bình Thạnh, tối đa 12 triệu, nuôi mèo được",
+		);
+		const top = sample.listings.find(
+			(l: { id: string }) => l.id === first.listings[0]?.id,
+		);
+		const twoSlots = ["2026-12-19T09:00:00+07:00", "2026-12-19T17:00:00+07:00"];
+		await loadData(
+			db,
+			{ listings: [{ ...top, viewing_slots: twoSlots }] },
+			"append",
+		);
+		const ask = await handleMessage(db, "đặt lịch xem thứ 7 này");
+		expect(ask.question?.type).toBe("missing_commit_param");
+		const qr = ask.question?.quick_replies.find(
+			(q) => q.action.type === "choose_slot",
+		);
+		if (qr?.action.type !== "choose_slot") throw new Error("no slot");
+		const r = await handleAction(db, qr.action, qr.label);
+		expect(r.card?.params.slot).toBe(qr.action.slot);
+		expect(r.question).toBeNull();
+		expect(r.listings.length).toBeLessThanOrEqual(1);
+		expect(await bookings()).toHaveLength(0);
+	});
+
 	it("'Căn thứ 2 đi' at the start of a session searches again from memory, then picks #2", async () => {
 		const r1 = await handleMessage(
 			db,

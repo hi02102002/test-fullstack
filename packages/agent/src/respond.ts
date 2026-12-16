@@ -209,7 +209,8 @@ function question(rc: RunCtx): Question | null {
 				? {
 						listing: sel ? { id: sel.id, title: sel.title } : null,
 						date: s?.date ?? null,
-						slots: s?.slots ?? [],
+						// Đã chọn được khung giờ thì không hỏi lại giờ.
+						slots: s && !s.chosen ? s.slots : [],
 					}
 				: null,
 	};
