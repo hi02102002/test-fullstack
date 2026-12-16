@@ -77,6 +77,7 @@ for db in gofind gofind_test gofind_test_agent; do (cd packages/db && DATABASE_U
 DATABASE_URL=postgresql://gofind:gofind@localhost:5434/gofind pnpm dev:web   # http://localhost:3001
 pnpm test                                                                   # toàn bộ test
 node scripts/smoke-api.mjs data/sample-listings.json http://localhost:3001  # kiểm tra nhanh qua HTTP (sẽ Reset)
+node scripts/e2e.mjs http://localhost:3001  # e2e qua giao diện bằng agent-browser, chế độ mock (sẽ Reset; dùng DB riêng)
 ```
 
 ## Cấu trúc
