@@ -60,7 +60,7 @@ Mỗi task dự kiến khoảng 15–40 phút, có tiêu chí "xong" kiểm tra 
 | 4.8 | Quy tắc replan (0 kết quả, hết slot, sửa brief, căn không còn active) | test từng trigger |
 | 4.9 ✂️ | Golden test nhiệm vụ mẫu ở chế độ mock | xanh |
 
-## P5. Cổng xác nhận và hành động — 40' → P1, P2
+## P5. Cổng xác nhận và hành động — 40' → P1, P2 ✅ (10 test)
 
 | # | Task | Xong khi |
 |---|---|---|

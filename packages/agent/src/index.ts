@@ -1,3 +1,4 @@
+export * from "./actions";
 export * from "./nlu";
 export * from "./preparse";
 export * from "./respond";
