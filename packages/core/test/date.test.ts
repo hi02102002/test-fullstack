@@ -35,7 +35,7 @@ describe("parseDateTime: weekdays", () => {
 	});
 
 	it("states the interpretation as a rule", () => {
-		expect(d("thứ 7 này")?.rule).toContain("2026-12-19");
+		expect(d("thứ 7 này")?.rule).toContain("19/12/2026");
 	});
 
 	it("'thứ 7 này' on Saturday morning is today", () => {

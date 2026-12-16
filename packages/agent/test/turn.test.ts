@@ -96,7 +96,7 @@ describe("sample task (mock mode, no key)", () => {
 		expect(new Set(r.listings.map((l) => l.id)).size).toBe(3);
 		expect(r.comparison?.rows.every((x) => x.straight_km !== null)).toBe(true);
 		expect(r.comparison?.place).toBe("Chợ Bến Thành");
-		expect(r.assumptions.join(" ")).toContain("2026-12-19");
+		expect(r.assumptions.join(" ")).toContain("19/12/2026");
 		expect(deepContainsPhone(r)).toBe(false);
 
 		// Thiếu giờ → hỏi kèm khung giờ thật của căn #1; chưa có booking nào.
@@ -298,6 +298,17 @@ describe("sample task (mock mode, no key)", () => {
 		expect(r.card?.params.slot).toBeTruthy();
 		expect(deepContainsPhone(r)).toBe(false);
 		expect(await bookings()).toHaveLength(0);
+	});
+
+	it("'xem căn ở văn thánh vào thứ 7' checks viewing slots instead of only listing", async () => {
+		await handleMessage(db, "tìm căn ở Bình Thạnh tối đa 12 triệu nuôi mèo");
+		const r = await handleMessage(db, "tôi muốn xem căn ở văn thánh vào thứ 7");
+		expect(r.listings.map((l) => l.id)).toContain("L020");
+		expect(r.plan?.subtasks.map((t) => t.step)).toContain("slots");
+		expect(r.card !== null || r.question?.type === "missing_commit_param").toBe(
+			true,
+		);
+		expect(r.text).toMatch(/lịch xem/i);
 	});
 
 	it("street names in titles/addresses work as a location keyword", async () => {

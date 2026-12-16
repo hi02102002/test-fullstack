@@ -230,8 +230,8 @@ export function preparse(
 	const unknownPlace = unknownPlaceOf(t, place);
 
 	const dt = parseDateTime(t, ctx.now);
+	const moveIn = /(dọn vào|chuyển vào|vào ở|nhận nhà)/u.test(t);
 	if (dt) {
-		const moveIn = /(dọn vào|chuyển vào|vào ở|nhận nhà)/u.test(t);
 		if (dt.date)
 			said({
 				key: moveIn ? "move_in_date" : "viewing_date",
@@ -246,6 +246,13 @@ export function preparse(
 	}
 
 	const cues = CUES.filter(([, re]) => re.test(t)).map(([c]) => c);
+	if (
+		dt?.date &&
+		!moveIn &&
+		!cues.includes("book") &&
+		/(?<![\p{L}])(xem|coi)(?![\p{L}])/u.test(t)
+	)
+		cues.push("book");
 	return {
 		patches,
 		assumptions,

@@ -612,6 +612,24 @@ await step(
 	},
 );
 
+await step(
+	"D7 'xem căn ở văn thánh vào thứ 7' → kiểm tra lịch xem, không chỉ liệt kê",
+	async () => {
+		await fresh();
+		await send("tìm căn ở Bình Thạnh tối đa 12 triệu nuôi mèo");
+		const r = await send("tôi muốn xem căn ở văn thánh vào thứ 7");
+		expect(r.text.includes("mã L020"), "không lọc theo Văn Thánh");
+		expect(
+			r.hasCard || /không còn lịch xem/.test(r.text),
+			"không kiểm tra lịch xem",
+		);
+		expect(
+			/19\/12\/2026/.test(r.text),
+			"giả định ngày không ở dạng dd/mm/yyyy",
+		);
+	},
+);
+
 // E. Chào hỏi
 await step(
 	"E1 'hello' khi đã nhớ nhu cầu → 0 token, chào + gợi ý bằng nút",

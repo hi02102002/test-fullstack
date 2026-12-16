@@ -88,6 +88,8 @@ function mondayOf(date: string): string {
 	return addDays(date, dow === 0 ? -6 : 1 - dow);
 }
 
+const dmy = (date: string) => date.split("-").reverse().join("/");
+
 /** Ngày gần nhất ≥ hôm nay có thứ = target. */
 function upcoming(today: string, target: number, nowHour: number): string {
 	const diff = (target - dowOf(today) + 7) % 7;
@@ -117,20 +119,27 @@ function resolveDate(
 				? nextWeek(today, target)
 				: upcoming(today, target, hour);
 			const label = `${DOW_NAMES[target]}${isNext ? " tuần sau" : mod ? " này" : ""}`;
-			return { date, rule: `"${label}" = ${date}` };
+			return { date, rule: `"${label}" = ${dmy(date)}` };
 		}
 	}
 	const we = WEEKEND_RE.exec(t);
 	if (we) {
 		const isNext = we[1] === "sau" || we[1] === "tới";
 		const date = isNext ? nextWeek(today, 6) : upcoming(today, 6, hour);
-		return { date, rule: `"cuối tuần" = thứ 7 ${date}` };
+		return { date, rule: `"cuối tuần" = thứ 7 ${dmy(date)}` };
 	}
 	if (DAY_AFTER_RE.test(t))
-		return { date: addDays(today, 2), rule: `"mốt" = ${addDays(today, 2)}` };
+		return {
+			date: addDays(today, 2),
+			rule: `"mốt" = ${dmy(addDays(today, 2))}`,
+		};
 	if (TOMORROW_RE.test(t))
-		return { date: addDays(today, 1), rule: `"mai" = ${addDays(today, 1)}` };
-	if (TODAY_RE.test(t)) return { date: today, rule: `"hôm nay" = ${today}` };
+		return {
+			date: addDays(today, 1),
+			rule: `"mai" = ${dmy(addDays(today, 1))}`,
+		};
+	if (TODAY_RE.test(t))
+		return { date: today, rule: `"hôm nay" = ${dmy(today)}` };
 
 	const dm = DMY_RE.exec(t);
 	if (dm?.[1] && dm[2]) {
@@ -144,7 +153,7 @@ function resolveDate(
 				y += 1;
 				date = ymd(y, m, d);
 			}
-			return { date, rule: dm[3] ? null : `"${dm[0]}" = ${date}` };
+			return { date, rule: dm[3] ? null : `"${dm[0]}" = ${dmy(date)}` };
 		}
 	}
 	return { date: null, rule: null };

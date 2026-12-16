@@ -47,7 +47,7 @@ describe("preparse", () => {
 				"draft",
 			]),
 		);
-		expect(p.assumptions.join(" ")).toContain("2026-12-19");
+		expect(p.assumptions.join(" ")).toContain("19/12/2026");
 	});
 
 	it("regex NLU builds the full step list for the sample task", () => {
@@ -98,6 +98,19 @@ describe("preparse", () => {
 		expect(p.phrases).toEqual(["phan xích long"]);
 		expect(p.cues).toContain("search");
 		expect(val(preparse("đi 10p là tới", ctx), "bedrooms")).toBeUndefined();
+	});
+
+	it("'xem căn … vào thứ 7' is a viewing request; 'xem căn' without a date is not", () => {
+		const p = preparse("tôi muốn xem căn ở văn thánh vào thứ 7", ctx);
+		expect(val(p, "viewing_date")).toBe("2026-12-19");
+		expect(p.cues).toContain("book");
+		expect(p.assumptions.join(" ")).toContain("19/12/2026");
+		expect(
+			preparse("tôi muốn xem căn 2p ở phan xích long", ctx).cues,
+		).not.toContain("book");
+		expect(
+			preparse("dọn vào thứ 7 tuần sau, xem giúp căn nào hợp", ctx).cues,
+		).not.toContain("book");
 	});
 
 	it("ordinals and move-in dates", () => {
