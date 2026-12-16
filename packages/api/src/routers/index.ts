@@ -7,9 +7,9 @@ import { cardRouter } from "./card";
 import { chatRouter } from "./chat";
 import { examinerRouter } from "./examiner";
 import { listingsRouter } from "./listings";
-import { logRouter } from "./log";
 import { planRouter } from "./plan";
 import { settingsRouter } from "./settings";
+import { tokensRouter } from "./tokens";
 
 export const appRouter = {
 	healthCheck: publicProcedure.handler(() => "OK"),
@@ -17,7 +17,8 @@ export const appRouter = {
 	card: cardRouter,
 	brief: briefRouter,
 	plan: planRouter,
-	log: logRouter,
+	// "tokens" chứ không phải "log": extension chặn quảng cáo hay chặn URL chứa /log/.
+	tokens: tokensRouter,
 	settings: settingsRouter,
 	examiner: examinerRouter,
 	listings: listingsRouter,

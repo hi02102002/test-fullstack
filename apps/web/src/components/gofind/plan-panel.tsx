@@ -45,7 +45,7 @@ export function PlanPanel({
 	taskId: string;
 }) {
 	const summary = useQuery(
-		orpc.log.summary.queryOptions({ input: { taskId } }),
+		orpc.tokens.summary.queryOptions({ input: { taskId } }),
 	);
 	return (
 		<div className="space-y-6 p-4 text-sm">

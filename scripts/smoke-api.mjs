@@ -60,7 +60,7 @@ out.confirm = conf.data;
 out.again = (
 	await rpc("card/confirm", { token: card.token, params: card.params })
 ).data;
-const exp = await rpc("log/export");
+const exp = await rpc("tokens/export");
 out.exportTasks = exp.data.tasks.map((t) => ({
 	task_id: t.task_id,
 	totals: t.totals,

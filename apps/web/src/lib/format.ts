@@ -3,7 +3,7 @@ import type { client } from "@/utils/orpc";
 export type SettingsView = Awaited<ReturnType<typeof client.settings.get>>;
 export type TurnResult = Awaited<ReturnType<typeof client.chat.send>>;
 export type BriefView = Awaited<ReturnType<typeof client.brief.get>>;
-export type LogSummary = Awaited<ReturnType<typeof client.log.summary>>;
+export type LogSummary = Awaited<ReturnType<typeof client.tokens.summary>>;
 export type ConfirmCardView = NonNullable<TurnResult["card"]>;
 export type QuickReply = NonNullable<
 	TurnResult["question"]

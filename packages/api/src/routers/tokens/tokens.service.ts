@@ -163,7 +163,7 @@ export async function logSummary(db: Database, taskId?: string) {
 	};
 }
 
-export const logService = {
+export const tokensService = {
 	export: exportLog,
 	summary: logSummary,
 };

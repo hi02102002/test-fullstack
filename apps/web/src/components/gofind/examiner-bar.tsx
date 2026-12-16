@@ -72,7 +72,7 @@ export function ExaminerBar({
 
 	async function exportLog() {
 		try {
-			const log = await client.log.export();
+			const log = await client.tokens.export();
 			const blob = new Blob([JSON.stringify(log, null, 2)], {
 				type: "application/json",
 			});
