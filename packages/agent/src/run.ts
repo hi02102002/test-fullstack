@@ -384,6 +384,7 @@ const handlers: Record<string, Handler> = {
 		const d = await writeDraft({
 			listing,
 			pets: rc.brief.pets.value,
+			moveIn: rc.brief.move_in_date.value,
 			purpose: t.arg ?? "viewing_request",
 			degrade,
 			callCtx: {

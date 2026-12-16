@@ -125,3 +125,29 @@ describe("parseDateTime: times", () => {
 		expect(d("12 triệu 2 phòng ngủ")).toBeNull();
 	});
 });
+
+describe("parseDateTime: days, weeks, months from now", () => {
+	it.each([
+		["ngày dọn vào 2 tháng sau", "2027-02-16"],
+		["1 tháng nữa", "2027-01-16"],
+		["3 ngày nữa", "2026-12-19"],
+		["2 tuần nữa", "2026-12-30"],
+		["nửa tháng nữa", "2026-12-31"],
+		["tuần sau", "2026-12-21"],
+		["tháng sau", "2027-01-01"],
+		["đầu tháng sau", "2027-01-01"],
+		["giữa tháng sau", "2027-01-15"],
+		["cuối tháng này", "2026-12-31"],
+		["cuối tháng sau", "2027-01-31"],
+		["giữa tháng 1", "2027-01-15"],
+		["đầu tháng 3", "2027-03-01"],
+	])("%s → %s", (text, date) => {
+		expect(d(text)?.date).toBe(date);
+		expect(d(text)?.rule).toContain(date.split("-").reverse().join("/"));
+	});
+
+	it("'tháng 2 phòng ngủ' or '2 tháng' alone are not dates", () => {
+		expect(d("thuê 2 tháng")?.date ?? null).toBeNull();
+		expect(d("căn 2 phòng ngủ")?.date ?? null).toBeNull();
+	});
+});

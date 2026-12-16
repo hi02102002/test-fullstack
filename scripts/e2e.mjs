@@ -462,6 +462,23 @@ await step("A6 'tối đa' là tiền, không phải buổi tối", async () => 
 	);
 });
 
+await step(
+	"A7 'ngày dọn vào 2 tháng sau' → ghi 16/02/2027 và nói rõ",
+	async () => {
+		await fresh();
+		await send(SEARCH);
+		const r = await send("ngày dọn vào 2 tháng sau");
+		expect(
+			val(await brief(), "move_in_date") === "2027-02-16",
+			`move_in_date=${val(await brief(), "move_in_date")}`,
+		);
+		expect(
+			r.text.includes("Đã ghi ngày dọn vào 16/02/2027"),
+			"không nói đã ghi ngày dọn vào",
+		);
+	},
+);
+
 // B. Sửa nhu cầu, mâu thuẫn
 await step(
 	"B1 có từ sửa ('à không, đổi thành') → ghi đè giá trị đã chốt, không hỏi",

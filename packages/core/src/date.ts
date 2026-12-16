@@ -62,6 +62,49 @@ const WEEKEND_RE = new RegExp(
 );
 const TODAY_RE = new RegExp(String.raw`${B}(hôm nay|bữa nay|nay)${E}`, "u");
 const TOMORROW_RE = new RegExp(String.raw`${B}(ngày mai|mai)${E}`, "u");
+const NUM_WORDS: Record<string, number> = {
+	một: 1,
+	hai: 2,
+	ba: 3,
+	bốn: 4,
+	năm: 5,
+	sáu: 6,
+	bảy: 7,
+	tám: 8,
+	chín: 9,
+	mười: 10,
+};
+// "2 tháng sau", "3 ngày nữa", "nửa tháng nữa": cần "sau/nữa/tới" để không nhầm với "thuê 2 tháng".
+const IN_RE = new RegExp(
+	String.raw`${B}(\d{1,2}|một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười|nửa)\s*(ngày|tuần|tháng)\s*(sau|nữa|tới)${E}`,
+	"u",
+);
+const MONTH_REL_RE = new RegExp(
+	String.raw`${B}(?:(đầu|giữa|cuối)\s*)?tháng\s*(này|sau|tới)${E}`,
+	"u",
+);
+const MONTH_NUM_RE = new RegExp(
+	String.raw`${B}(đầu|giữa|cuối)\s*tháng\s*(\d{1,2})${E}`,
+	"u",
+);
+const NEXT_WEEK_RE = new RegExp(String.raw`${B}tuần\s*(sau|tới)${E}`, "u");
+
+const daysIn = (y: number, m: number) =>
+	new Date(Date.UTC(y, m, 0)).getUTCDate();
+/** Cộng tháng, giữ ngày nếu được (31/1 + 1 tháng = 28/2). */
+function addMonths(date: string, n: number): string {
+	const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+	const total = y * 12 + (m - 1) + n;
+	const ny = Math.floor(total / 12);
+	const nm = (total % 12) + 1;
+	return ymd(ny, nm, Math.min(d, daysIn(ny, nm)));
+}
+/** Ngày theo phần của tháng: đầu = 1, giữa = 15, cuối = ngày cuối. */
+function dayOfMonth(y: number, m: number, part: string | undefined): string {
+	const d = part === "cuối" ? daysIn(y, m) : part === "giữa" ? 15 : 1;
+	return ymd(y, m, d);
+}
+
 const DAY_AFTER_RE = new RegExp(
 	String.raw`${B}(ngày mốt|mốt|ngày kia)${E}`,
 	"u",
@@ -127,6 +170,51 @@ function resolveDate(
 		const isNext = we[1] === "sau" || we[1] === "tới";
 		const date = isNext ? nextWeek(today, 6) : upcoming(today, 6, hour);
 		return { date, rule: `"cuối tuần" = thứ 7 ${dmy(date)}` };
+	}
+	const inN = IN_RE.exec(t);
+	if (inN?.[1] && inN[2]) {
+		const n =
+			inN[1] === "nửa"
+				? 0.5
+				: /\d/.test(inN[1])
+					? Number(inN[1])
+					: (NUM_WORDS[inN[1]] ?? 0);
+		const date =
+			inN[2] === "tháng" && n >= 1
+				? addMonths(today, n)
+				: addDays(
+						today,
+						Math.round(
+							n * (inN[2] === "ngày" ? 1 : inN[2] === "tuần" ? 7 : 30),
+						),
+					);
+		return {
+			date,
+			rule: `"${inN[0]}" = ${dmy(date)} (tính từ hôm nay ${dmy(today)})`,
+		};
+	}
+	const mr = MONTH_REL_RE.exec(t);
+	if (mr) {
+		const base =
+			mr[2] === "này" ? today : addMonths(today.slice(0, 8) + "01", 1);
+		const [y, m] = base.split("-").map(Number) as [number, number];
+		let date = dayOfMonth(y, m, mr[1]);
+		if (date < today) date = today;
+		return { date, rule: `"${mr[0]}" = ${dmy(date)}` };
+	}
+	const mn = MONTH_NUM_RE.exec(t);
+	if (mn?.[2]) {
+		const m = Number(mn[2]);
+		if (m >= 1 && m <= 12) {
+			const p = vnParts(now);
+			let date = dayOfMonth(p.y, m, mn[1]);
+			if (date < today) date = dayOfMonth(p.y + 1, m, mn[1]);
+			return { date, rule: `"${mn[0]}" = ${dmy(date)}` };
+		}
+	}
+	if (NEXT_WEEK_RE.test(t)) {
+		const date = nextWeek(today, 1);
+		return { date, rule: `"tuần sau" = thứ 2 ${dmy(date)}` };
 	}
 	if (DAY_AFTER_RE.test(t))
 		return {

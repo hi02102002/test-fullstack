@@ -45,9 +45,12 @@ function petQuestion(
 	return `Em có nuôi ${name}, mong anh/chị xác nhận lại giúp em là nuôi được ạ.`;
 }
 
+const dmy = (date: string) => date.split("-").reverse().join("/");
+
 export function templateDraft(
 	l: Listing,
 	pets: PetKind[] | null,
+	moveIn: string | null = null,
 ): { text: string; questions: string[] } {
 	const q = petQuestion(pets, l.pet_policy);
 	const greet = l.contact.name ? `Chào ${l.contact.name},` : "Chào anh/chị,";
@@ -55,6 +58,7 @@ export function templateDraft(
 		greet,
 		`em thấy tin "${safeTitle(l.title, 60)}" (${l.area}, ${formatVnd(l.price_vnd)}/tháng).`,
 		`Em muốn hẹn xem nhà vào ${TIME_PLACEHOLDER}.`,
+		moveIn ? `Em dự định dọn vào khoảng ${dmy(moveIn)}.` : "",
 		q ?? "",
 		"Anh/chị xác nhận giúp em nhé. Em cảm ơn ạ!",
 	]
@@ -74,12 +78,14 @@ export function validDraft(text: string): boolean {
 export async function writeDraft(input: {
 	listing: Listing;
 	pets: PetKind[] | null;
+	/** Ngày dọn vào trong Brief (YYYY-MM-DD), nếu có. */
+	moveIn?: string | null;
 	purpose: string;
 	degrade: boolean;
 	callCtx: CallContext;
 	sink: CallSink;
 }): Promise<Draft> {
-	const tpl = templateDraft(input.listing, input.pets);
+	const tpl = templateDraft(input.listing, input.pets, input.moveIn ?? null);
 	if (input.degrade) return { ...tpl, degraded: true, mode: "mock", tokens: 0 };
 
 	const l = input.listing;
@@ -91,8 +97,11 @@ export async function writeDraft(input: {
 		`khu: ${l.area}`,
 		`gia: ${formatVnd(l.price_vnd)}/tháng`,
 		`nuoi: ${pets}${l.pet_policy === "unknown" ? " (chưa rõ nhà có cho nuôi không)" : ""}`,
+		input.moveIn ? `don_vao: ${dmy(input.moveIn)}` : "",
 		`muc_dich: ${input.purpose}`,
-	].join("\n");
+	]
+		.filter(Boolean)
+		.join("\n");
 
 	const res = await callStructured({
 		ctx: input.callCtx,

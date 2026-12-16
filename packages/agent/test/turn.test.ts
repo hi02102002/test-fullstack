@@ -311,6 +311,23 @@ describe("sample task (mock mode, no key)", () => {
 		expect(r.text).toMatch(/lịch xem/i);
 	});
 
+	it("'ngày dọn vào 2 tháng sau' is stored, said back, and goes into the draft", async () => {
+		await handleMessage(
+			db,
+			"tìm căn 2 phòng ngủ ở Bình Thạnh tối đa 12 triệu nuôi mèo",
+		);
+		const r = await handleMessage(db, "ngày dọn vào 2 tháng sau");
+		expect(r.text).toContain("Đã ghi ngày dọn vào 16/02/2027");
+		expect(r.assumptions.join(" ")).toContain("16/02/2027");
+		const card = await toCard(
+			await handleMessage(
+				db,
+				"đặt lịch xem căn tốt nhất vào thứ 7 này, soạn tin cho chủ nhà",
+			),
+		);
+		expect(card.card?.params.message).toContain("dọn vào khoảng 16/02/2027");
+	});
+
 	it("street names in titles/addresses work as a location keyword", async () => {
 		await handleMessage(db, "tìm căn ở Phú Nhuận tối đa 12 triệu nuôi mèo");
 		const r = await handleMessage(db, "tôi muốn xem căn 2p ở phan xích long");

@@ -489,6 +489,12 @@ export function compose(rc: RunCtx): TurnReply {
 		);
 	if (rc.out.card?.blocked) lines.push(rc.out.card.blocked);
 
+	// Ngày dọn vào không lọc được (tin chưa có ngày trống): nói rõ đã ghi và dùng vào đâu.
+	const moveIn = rc.nlu.patches.find((x) => x.key === "move_in_date");
+	if (moveIn && typeof moveIn.value === "string")
+		lines.push(
+			`Đã ghi ngày dọn vào ${moveIn.value.split("-").reverse().join("/")}. Tin đăng chưa có ngày trống nên mình không lọc theo ngày này, nhưng sẽ ghi vào tin nhắn gửi chủ nhà.`,
+		);
 	for (const n of rc.notes) lines.push(n);
 	const skippedBudget = Object.values(st).some(
 		(x) => x.note === "hết ngân sách token của nhiệm vụ",
