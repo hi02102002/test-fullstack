@@ -508,6 +508,13 @@ export async function handleAction(
 			steps = INTENT_STEPS[action.intent] ?? DEFAULT_STEPS;
 			break;
 	}
+
+	if (action.type === "resolve_conflict" || action.type === "set_brief") {
+		const COMMIT = /^(select|slots|book_viewing|draft_msg|send_msg)(:|$)/;
+		steps = steps.filter((s) => !COMMIT.test(s));
+		if (!steps.some((s) => /^(search|new_since_last)(:|$)/.test(s)))
+			steps = DEFAULT_STEPS;
+	}
 	// Áp patch ngay để Brief nhất quán (bước understand trong plan chạy với patch rỗng).
 	if (patches.length)
 		brief = applyPatch(brief, patches, { now: ctx.now, turn: ctx.turn }).brief;

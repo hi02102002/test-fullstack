@@ -107,7 +107,7 @@ export function ConfirmCard({ card }: { card: ConfirmCardView }) {
 						onValueChange={(slot) => setDraft({ ...draft, slot: String(slot) })}
 					>
 						<SelectTrigger className="w-56">
-							<SelectValue />
+							<SelectValue>{(v) => vnDateTime(String(v))}</SelectValue>
 						</SelectTrigger>
 						<SelectContent>
 							{slots.map((s) => (

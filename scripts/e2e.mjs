@@ -261,6 +261,10 @@ await step(
 			"không gửi tin kèm dù đã bật",
 		);
 		expect(
+			!/\d{4}-\d{2}-\d{2}T\d{2}:/.test(done),
+			"thẻ hiện giờ dạng ISO thô sau khi đặt",
+		);
+		expect(
 			!js(
 				`return [...${LAST}.querySelectorAll('button')].some(b => b.innerText === 'Xác nhận')`,
 			),

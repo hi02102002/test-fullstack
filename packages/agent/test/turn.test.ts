@@ -22,6 +22,7 @@ import {
 	vi,
 } from "vitest";
 
+import { confirmCard } from "#/actions";
 import { confirmGate } from "#/stores";
 import { handleAction, handleMessage } from "#/turn";
 
@@ -326,6 +327,32 @@ describe("sample task (mock mode, no key)", () => {
 			),
 		);
 		expect(card.card?.params.message).toContain("dọn vào khoảng 16/02/2027");
+	});
+
+	it("answering a budget conflict after booking does not re-run the booking steps", async () => {
+		const first = await toCard(
+			await handleMessage(db, `${SAMPLE.replace("12 triệu", "16 triệu")}`),
+		);
+		const card = first.card;
+		if (!card) throw new Error("no card");
+		expect((await confirmCard(db, card.token, card.params)).ok).toBe(true);
+		// Câu hỏi mâu thuẫn đến cùng lượt có bước đặt lịch: các bước đó được lưu làm last_steps.
+		const ask = await handleMessage(
+			db,
+			"tối đa 12 triệu, đặt lịch xem căn tốt nhất chủ nhật này",
+		);
+		expect(ask.question?.type).toBe("conflict");
+		const keep = ask.question?.quick_replies.find((q) =>
+			q.label.startsWith("Giữ"),
+		);
+		if (!keep) throw new Error("no keep");
+		const r = await handleAction(db, keep.action, keep.label);
+		const steps = r.plan?.subtasks.map((t) => t.step) ?? [];
+		expect(steps).not.toContain("slots");
+		expect(steps).not.toContain("draft_msg");
+		expect(r.card).toBeNull();
+		expect(r.text).not.toMatch(/chọn giờ xong|không còn khung giờ/);
+		expect(r.listings.length).toBeGreaterThan(0);
 	});
 
 	it("street names in titles/addresses work as a location keyword", async () => {
