@@ -1,4 +1,5 @@
 import { appRouter } from "@hoanghuy-test-mid/api/routers/index";
+import { redact } from "@hoanghuy-test-mid/llm";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
 import { onError } from "@orpc/server";
@@ -8,12 +9,14 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { createContext } from "@/context";
 
+function logSafely(error: unknown) {
+	const msg =
+		error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+	console.error(redact(msg));
+}
+
 const rpcHandler = new RPCHandler(appRouter, {
-	interceptors: [
-		onError((error) => {
-			console.error(error);
-		}),
-	],
+	interceptors: [onError(logSafely)],
 });
 
 const apiHandler = new OpenAPIHandler(appRouter, {
@@ -22,11 +25,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 			schemaConverters: [new ZodToJsonSchemaConverter()],
 		}),
 	],
-	interceptors: [
-		onError((error) => {
-			console.error(error);
-		}),
-	],
+	interceptors: [onError(logSafely)],
 });
 
 async function handle({ request }: { request: Request }) {

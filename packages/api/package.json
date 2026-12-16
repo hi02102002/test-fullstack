@@ -19,11 +19,15 @@
 		"check-types": "tsc -b"
 	},
 	"dependencies": {
+		"@hoanghuy-test-mid/agent": "workspace:*",
+		"@hoanghuy-test-mid/core": "workspace:*",
 		"@hoanghuy-test-mid/db": "workspace:*",
+		"@hoanghuy-test-mid/llm": "workspace:*",
 		"@orpc/client": "catalog:",
 		"@orpc/openapi": "catalog:",
 		"@orpc/server": "catalog:",
 		"@orpc/zod": "catalog:",
+		"drizzle-orm": "catalog:",
 		"zod": "catalog:"
 	},
 	"devDependencies": {

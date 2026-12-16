@@ -88,7 +88,9 @@ function briefLine(rc: RunCtx): string {
 				: c.status === "stale"
 					? " (đã lâu)"
 					: "";
-		parts.push(`${LABEL[k]} ${formatBriefValue(k, c.value)}${mark}`);
+		// formatBriefValue đã có đơn vị cho số phòng ngủ ("2 phòng ngủ") nên không lặp nhãn.
+		const label = k === "bedrooms" ? "" : `${LABEL[k]} `;
+		parts.push(`${label}${formatBriefValue(k, c.value)}${mark}`);
 	}
 	return parts.join(" · ");
 }

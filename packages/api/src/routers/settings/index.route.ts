@@ -1,0 +1,28 @@
+import { z } from "zod";
+
+import { publicProcedure } from "#/index";
+
+import { settingsService } from "./index.service";
+
+export const settingsRouter = {
+	get: publicProcedure.handler(({ context }) =>
+		settingsService.view(context.db),
+	),
+	setModel: publicProcedure
+		.input(
+			z.object({
+				baseURL: z.string().min(8).max(300),
+				model: z.string().min(1).max(120),
+				apiKey: z.string().max(500).optional(),
+			}),
+		)
+		.handler(({ context, input }) =>
+			settingsService.setModel(context.db, input),
+		),
+	clearKey: publicProcedure.handler(({ context }) =>
+		settingsService.clearKey(context.db),
+	),
+	test: publicProcedure.handler(({ context }) =>
+		settingsService.test(context.db),
+	),
+};

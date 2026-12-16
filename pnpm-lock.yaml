@@ -260,6 +260,9 @@ importers:
       '@hoanghuy-test-mid/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@hoanghuy-test-mid/llm':
+        specifier: workspace:*
+        version: link:../../packages/llm
       '@orpc/client':
         specifier: 'catalog:'
         version: 1.17.3(@opentelemetry/api@1.9.1)
@@ -403,9 +406,18 @@ importers:
 
   packages/api:
     dependencies:
+      '@hoanghuy-test-mid/agent':
+        specifier: workspace:*
+        version: link:../agent
+      '@hoanghuy-test-mid/core':
+        specifier: workspace:*
+        version: link:../core
       '@hoanghuy-test-mid/db':
         specifier: workspace:*
         version: link:../db
+      '@hoanghuy-test-mid/llm':
+        specifier: workspace:*
+        version: link:../llm
       '@orpc/client':
         specifier: 'catalog:'
         version: 1.17.3(@opentelemetry/api@1.9.1)
@@ -418,6 +430,9 @@ importers:
       '@orpc/zod':
         specifier: 'catalog:'
         version: 1.17.3(@opentelemetry/api@1.9.1)(@orpc/contract@1.17.3(@opentelemetry/api@1.9.1))(@orpc/server@1.17.3(@opentelemetry/api@1.9.1))(zod@4.6.7)
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
