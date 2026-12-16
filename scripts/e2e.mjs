@@ -1,10 +1,15 @@
-// E2E qua giao diện thật bằng agent-browser (chế độ mock, 0 token).
-// node scripts/e2e.mjs [base_url=http://localhost:3001]
+// E2E qua giao diện thật bằng agent-browser.
+// Mock (0 token): node scripts/e2e.mjs [base_url=http://localhost:3001]
+// Live: GOFIND_API_KEY=… GOFIND_BASE_URL=… GOFIND_MODEL=… node scripts/e2e.mjs [base_url] --live
+//   Khoá chỉ được gửi tới server qua settings/setModel (RAM), không ghi ra đâu.
 // CẢNH BÁO: bấm Reset toàn bộ và nạp lại dữ liệu mẫu. Chạy trên DB riêng, không chạy trên stack đang dùng.
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const BASE = process.argv[2] ?? "http://localhost:3001";
+const LIVE = process.argv.includes("--live");
+const BASE =
+	process.argv.slice(2).find((a) => !a.startsWith("--")) ??
+	"http://localhost:3001";
 const SAMPLE_FILE = fileURLToPath(
 	new URL("../data/sample-listings.json", import.meta.url),
 );
@@ -101,6 +106,40 @@ function expect(cond, msg) {
 	if (!cond) throw new Error(msg);
 }
 
+async function rpc(path, input) {
+	const r = await fetch(`${BASE}/api/rpc/${path}`, {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({ json: input ?? null }),
+	});
+	return (await r.json()).json;
+}
+if (LIVE) {
+	const {
+		GOFIND_API_KEY: apiKey,
+		GOFIND_BASE_URL: baseURL,
+		GOFIND_MODEL: model,
+	} = process.env;
+	if (!apiKey || !baseURL || !model)
+		throw new Error("--live cần GOFIND_API_KEY, GOFIND_BASE_URL, GOFIND_MODEL");
+	const m = (await rpc("settings/setModel", { baseURL, model, apiKey })).model;
+	if (m?.mode !== "live") throw new Error("không bật được chế độ live");
+	console.log(`live: ${m.model} @ ${m.host} (${m.keyMasked})`);
+} else await rpc("settings/clearKey");
+/** Lượt đi qua model: live thì phải tốn token và hiểu bằng model; mock thì 0 token. */
+function expectModelTurn(text) {
+	const tokens = Number(
+		/(\d[\d.,]*) token/.exec(text)?.[1].replace(/[.,]/g, "") ?? Number.NaN,
+	);
+	if (LIVE)
+		expect(
+			tokens > 0 && text.includes("hiểu bằng model"),
+			`lượt live phải gọi model (token=${tokens})`,
+		);
+	else expect(tokens === 0, `lượt mock phải 0 token (token=${tokens})`);
+	return tokens;
+}
+
 ab(["open", BASE]);
 await until(
 	`return document.body.innerText.includes('GoFind AI Assistant')`,
@@ -130,14 +169,14 @@ await step("Đặt giờ VN giả lập và mã nhiệm vụ", async () => {
 });
 
 let first;
-await step("Nhiệm vụ mẫu: top 3, bảng so sánh, che SĐT, 0 token", async () => {
+await step("Nhiệm vụ mẫu: top 3, bảng so sánh, che SĐT", async () => {
 	first = await send(SAMPLE);
 	expect(first.listings.length === 3, `cần 3 căn, có ${first.listings.length}`);
 	expect(first.hasTable, "thiếu bảng so sánh quãng đường");
 	expect(!FULL_PHONE.test(first.text), "lộ số điện thoại đầy đủ trong chat");
 	expect(/\d{3}\*{4}\d{3}/.test(first.text), "không thấy SĐT dạng che");
-	expect(first.text.includes("0 token"), "lượt mock phải 0 token");
-	return first.listings.join(" | ");
+	const tokens = expectModelTurn(first.text);
+	return `${tokens} token · ${first.listings.join(" | ")}`;
 });
 
 await step(
@@ -244,7 +283,7 @@ await step(
 		click("Phiên mới");
 		await until(`return ${ITEMS}.length === 0`, "chat trống");
 		const r = await send("Có căn nào mới không?");
-		expect(r.text.includes("0 token"), "tốn token");
+		expect(r.text.includes("0 token"), "đường nhanh phải 0 token (cả ở live)");
 		expect(
 			!/Bạn muốn tìm ở khu vực nào|ngân sách/i.test(r.text.split("\n")[0]),
 			"hỏi lại điều đã nhớ",

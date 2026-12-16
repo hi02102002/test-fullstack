@@ -78,6 +78,7 @@ DATABASE_URL=postgresql://gofind:gofind@localhost:5434/gofind pnpm dev:web   # h
 pnpm test                                                                   # toàn bộ test
 node scripts/smoke-api.mjs data/sample-listings.json http://localhost:3001  # kiểm tra nhanh qua HTTP (sẽ Reset)
 node scripts/e2e.mjs http://localhost:3001  # e2e qua giao diện bằng agent-browser, chế độ mock (sẽ Reset; dùng DB riêng)
+GOFIND_API_KEY=… GOFIND_BASE_URL=… GOFIND_MODEL=… node scripts/e2e.mjs http://localhost:3001 --live  # như trên, gọi model thật
 ```
 
 ## Cấu trúc
