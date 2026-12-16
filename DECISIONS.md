@@ -76,8 +76,10 @@ Hai tiêu chí chấm nặng nhất (kế hoạch đủ chi tiết, ít token) k
 
 ## 5. Cách dùng AI
 
-- Dùng Claude Code (Claude Opus) để vặn hỏi thiết kế, soạn tài liệu và viết code theo các quyết định ở trên. Mình đọc lại và chịu trách nhiệm toàn bộ code.
-- Khi phát triển, chạy thử bằng Ollama (model nhỏ có tool calling), không dùng key hay model ẩn nào trong bản nộp.
+- Dùng Claude Code (Claude Opus) để viết code và soạn tài liệu.
+- Phần mình làm: chốt thiết kế qua các vòng hỏi đáp (planner lai, 2 vai trò model, key chỉ trong RAM, cổng xác nhận theo tham số…), chọn stack và cấu trúc, thử tay để tìm lỗi (chat giật, Phiên mới không xoá chat, hỏi lại giờ, hiểu sai ngày…), và quyết định các đánh đổi (trả lời tự nhiên mặc định tắt; regex chỉ chuẩn hoá giá trị, model hiểu ý định).
+- Kiểm chứng bằng test, e2e qua giao diện và chạy thật với `chib/deepseek-v4.1-flash`. Mình chịu trách nhiệm toàn bộ code nộp.
+- Bản nộp không có key hay model ẩn nào.
 
 ## 6. Thứ tự ưu tiên và phần còn thiếu
 
