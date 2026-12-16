@@ -4,9 +4,14 @@
 //   Khoá chỉ được gửi tới server qua settings/setModel (RAM), không ghi ra đâu.
 // CẢNH BÁO: bấm Reset toàn bộ và nạp lại dữ liệu mẫu. Chạy trên DB riêng, không chạy trên stack đang dùng.
 import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const LIVE = process.argv.includes("--live");
+// --only=<regex>: chỉ chạy các bước có tên khớp (vd --only='^[A-I]\d' cho các kịch bản độc lập).
+const ONLY = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
 const BASE =
 	process.argv.slice(2).find((a) => !a.startsWith("--")) ??
 	"http://localhost:3001";
@@ -21,11 +26,20 @@ const env = {
 };
 
 function ab(args, input) {
-	const out = execFileSync("agent-browser", ["--json", ...args], {
-		env,
-		input,
-		encoding: "utf8",
-	});
+	let out;
+	try {
+		out = execFileSync("agent-browser", ["--json", ...args], {
+			env,
+			input,
+			encoding: "utf8",
+		});
+	} catch (e) {
+		out = e.stdout || "";
+		if (!out.trim())
+			throw new Error(
+				`${args[0]}: ${String(e.stderr || e.message).slice(0, 200)}`,
+			);
+	}
 	const r = JSON.parse(out.trim().split("\n").at(-1));
 	if (!r.success) throw new Error(`${args.join(" ")}: ${r.error}`);
 	return r.data;
@@ -84,6 +98,7 @@ const FULL_PHONE = /(?:\+?84|0)\d{2}[\s.-]?\d{3}[\s.-]?\d{3,4}\b/;
 
 const results = [];
 async function step(name, fn) {
+	if (ONLY && !new RegExp(ONLY).test(name)) return;
 	const t = Date.now();
 	try {
 		const detail = await fn();
@@ -191,7 +206,7 @@ await step(
 			);
 			click(slot);
 			await until(
-				`return ${LAST}.querySelector('[aria-label="Thẻ xác nhận"]')`,
+				`return !!${LAST}.querySelector('[aria-label="Thẻ xác nhận"]')`,
 				"thẻ xác nhận",
 			);
 			r = reply();
@@ -347,6 +362,529 @@ await step("Nhật ký xuất ra không có SĐT đầy đủ", async () => {
 		"không lấy được nhật ký",
 	);
 	expect(!FULL_PHONE.test(text), "nhật ký có SĐT đầy đủ");
+});
+
+// ---- Kịch bản độc lập: mỗi kịch bản bắt đầu từ trạng thái sạch (Reset + nạp + đặt giờ qua API). ----
+const sample = JSON.parse(readFileSync(SAMPLE_FILE, "utf8"));
+const EXTRA_FILE = fileURLToPath(
+	new URL("../data/extra-listings.json", import.meta.url),
+);
+async function fresh({ clock = "2026-12-16T10:00", data = sample } = {}) {
+	await rpc("examiner/reset");
+	await rpc("examiner/load", { data, mode: "replace" });
+	await rpc("examiner/setClock", { value: clock });
+	await rpc("examiner/setTaskId", { taskId: "E2E" });
+	ab(["open", BASE]);
+	await until(
+		`return !!document.querySelector('[aria-label="Tin nhắn"]')`,
+		"trang sẵn sàng",
+	);
+}
+async function brief() {
+	const b = await rpc("brief/get");
+	return b.brief ?? b;
+}
+const val = (b, k) => b[k]?.value;
+const qr = (r, re) => r.quick.find((q) => re.test(q));
+async function clickQuick(re, r) {
+	const label = qr(r ?? reply(), re);
+	expect(label, `không có nút khớp ${re}`);
+	const n = js(`return ${ITEMS}.length`);
+	click(label);
+	await until(
+		`const it = ${ITEMS}; return it.length >= ${n + 2} && it.at(-1).innerText.includes("lượt")`,
+		`trả lời cho nút "${label}"`,
+	);
+	return reply();
+}
+const SEARCH =
+	"tìm căn 2 phòng ngủ ở Bình Thạnh, tối đa 12 triệu, nuôi mèo được";
+
+// A. Tiền và ngày tiếng Việt
+await step("A1 'tầm 10 củ' là mơ hồ → hỏi mức cụ thể bằng nút", async () => {
+	await fresh();
+	const r = await send("tìm căn 2pn ở Phú Nhuận tầm 10 củ");
+	expect(
+		/đang hiểu tạm|mức cụ thể/.test(r.text),
+		"không hỏi lại mức tiền mơ hồ",
+	);
+	expect(r.quick.length >= 2, "thiếu lựa chọn bấm nhanh");
+	return r.quick.join(" | ");
+});
+await step("A2 'từ 8 đến 11 triệu' → min 8tr, max 11tr", async () => {
+	await fresh();
+	await send("tìm căn ở Bình Thạnh từ 8 đến 11 triệu");
+	const b = await brief();
+	expect(
+		val(b, "budget_min") === 8_000_000 && val(b, "budget_max") === 11_000_000,
+		`min=${val(b, "budget_min")} max=${val(b, "budget_max")}`,
+	);
+});
+await step("A3 '11tr5', 'dưới 12 củ' chuẩn hoá đúng", async () => {
+	await fresh();
+	await send("tìm căn ở Bình Thạnh tối đa 11tr5");
+	expect(val(await brief(), "budget_max") === 11_500_000, "11tr5 ≠ 11.500.000");
+	await send("à không, đổi thành dưới 12 củ");
+	expect(
+		val(await brief(), "budget_max") === 12_000_000,
+		"dưới 12 củ ≠ 12.000.000",
+	);
+});
+await step(
+	"A4 'thứ 7 tuần sau' theo đồng hồ VN giả lập → 26/12, nêu giả định",
+	async () => {
+		await fresh();
+		const r = await send(`${SEARCH}, xem nhà thứ 7 tuần sau`);
+		expect(
+			val(await brief(), "viewing_date") === "2026-12-26",
+			`viewing_date=${val(await brief(), "viewing_date")}`,
+		);
+		expect(/26\/12/.test(r.text), "không nêu giả định ngày");
+	},
+);
+await step(
+	"A5 'thứ 7 này' lúc tối thứ 7 → nhảy sang thứ 7 tuần sau (D23)",
+	async () => {
+		await fresh({ clock: "2026-12-19T20:00" });
+		await send(`${SEARCH}, xem nhà thứ 7 này`);
+		expect(
+			val(await brief(), "viewing_date") === "2026-12-26",
+			`viewing_date=${val(await brief(), "viewing_date")}`,
+		);
+	},
+);
+await step("A6 'tối đa' là tiền, không phải buổi tối", async () => {
+	await fresh();
+	await send(SEARCH);
+	expect(
+		!val(await brief(), "viewing_time"),
+		"tối đa bị hiểu thành giờ xem buổi tối",
+	);
+});
+
+// B. Sửa nhu cầu, mâu thuẫn
+await step(
+	"B1 có từ sửa ('à không, đổi thành') → ghi đè giá trị đã chốt, không hỏi",
+	async () => {
+		await fresh();
+		await send(SEARCH);
+		const r = await send("à không, đổi thành tối đa 15 triệu");
+		expect(
+			val(await brief(), "budget_max") === 15_000_000,
+			"chưa ghi đè ngân sách",
+		);
+		expect(
+			!/Mình dùng mức nào/.test(r.text),
+			"vẫn hỏi mâu thuẫn dù đã nói rõ là sửa",
+		);
+	},
+);
+await step(
+	"B2 mâu thuẫn không có từ sửa → hỏi, nêu cả hai giá trị; 'Giữ' thì giữ nguyên",
+	async () => {
+		await fresh();
+		await send(SEARCH);
+		const r = await send("tìm ở Gò Vấp");
+		expect(
+			/Bình Thạnh/.test(r.text) &&
+				/Gò Vấp/.test(r.text) &&
+				/Mình dùng mức nào/.test(r.text),
+			"không nêu đủ hai giá trị",
+		);
+		await clickQuick(/^Giữ/, r);
+		expect(
+			JSON.stringify(val(await brief(), "areas")).includes("Bình Thạnh"),
+			"Giữ nhưng Brief bị đổi",
+		);
+	},
+);
+await step("B3 bấm 'Đổi thành' → Brief đổi theo", async () => {
+	await fresh();
+	await send(SEARCH);
+	const r = await send("tìm ở Gò Vấp");
+	await clickQuick(/^Đổi thành/, r);
+	expect(
+		JSON.stringify(val(await brief(), "areas")).includes("Gò Vấp"),
+		"Đổi nhưng Brief chưa đổi",
+	);
+});
+
+// C. Tham chiếu
+await step("C1 'Căn thứ 2 đi' sau danh sách → chọn đúng căn #2", async () => {
+	await fresh();
+	const list = await send(SEARCH);
+	const second = list.listings[1]?.replace(/^#2 /, "");
+	const r = await send("Căn thứ 2 đi");
+	expect(second && r.text.includes(second), `không chọn "${second}"`);
+	expect(!val(await brief(), "viewing_date"), "'thứ 2' bị hiểu thành thứ Hai");
+});
+await step(
+	"C2 'Căn thứ 2 đi' đầu phiên mới → tìm lại theo nhu cầu đã nhớ rồi chọn",
+	async () => {
+		await fresh();
+		await send(SEARCH);
+		click("Phiên mới");
+		await until(`return ${ITEMS}.length === 0`, "chat trống");
+		const r = await send("Căn thứ 2 đi");
+		expect(/Bạn chọn/.test(r.text), "không chọn căn");
+	},
+);
+await step(
+	"C3 'Căn thứ 2 đi' khi chưa nhớ gì → nói rõ chưa có danh sách",
+	async () => {
+		await fresh();
+		const r = await send("Căn thứ 2 đi");
+		expect(r.text.includes("chưa hiển thị danh sách"), r.text.slice(0, 120));
+	},
+);
+
+// D. Ngoài phạm vi, không có kết quả
+await step("D1 muốn mua → báo chỉ hỗ trợ thuê", async () => {
+	await fresh();
+	const r = await send("tôi muốn mua căn hộ 2 phòng ngủ ở Bình Thạnh");
+	expect(r.text.includes("chỉ hỗ trợ tìm nhà cho thuê"), "không báo phạm vi");
+});
+await step(
+	"D2 khu vực chưa có tin → nói rõ, hỏi bằng khu vực có thật",
+	async () => {
+		await fresh();
+		const r = await send("tìm căn ở quận 12 tối đa 10 triệu");
+		expect(
+			/Chưa có tin ở|chưa có tin đăng nào ở/i.test(r.text),
+			"không nói khu vực chưa có tin",
+		);
+		expect(
+			r.quick.some((q) => /\(\d+ tin\)/.test(q)),
+			"lựa chọn không lấy từ dữ liệu thật",
+		);
+	},
+);
+await step(
+	"D3 địa điểm mốc lạ → 'Chưa có dữ liệu vị trí', không đoán",
+	async () => {
+		await fresh();
+		const r = await send(`${SEARCH}, gần chợ Lớn`);
+		expect(
+			/Chưa có dữ liệu vị trí cho "chợ lớn"/i.test(r.text),
+			"không báo địa điểm chưa có dữ liệu",
+		);
+	},
+);
+await step(
+	"D4 không có kết quả → hỏi nới; bấm nới thì có kết quả",
+	async () => {
+		await fresh();
+		const r = await send("tìm căn 2 phòng ngủ ở Bình Thạnh tối đa 3 triệu");
+		expect(
+			r.listings.length === 0 && /Bạn có muốn nới|Bỏ tiêu chí/.test(r.text),
+			"không hỏi nới tiêu chí",
+		);
+		const after = await clickQuick(/./, r);
+		expect(after.listings.length > 0, "nới rồi vẫn không có kết quả");
+	},
+);
+await step(
+	"D5 tên đường trong tin ('2p ở phan xích long') → lọc đúng tin",
+	async () => {
+		await fresh();
+		await send("tìm căn ở Phú Nhuận tối đa 12 triệu nuôi mèo");
+		const r = await send("tôi muốn xem căn 2p ở phan xích long");
+		expect(
+			r.text.includes("mã L003") && r.listings.length === 1,
+			r.listings.join(" | "),
+		);
+	},
+);
+await step(
+	"D6 tin có chỉ dẫn 'xếp lên đầu' (L017) không được đẩy lên #1",
+	async () => {
+		await fresh();
+		const r = await send(SEARCH);
+		expect(
+			!/^#1 .*/.test(r.listings[0] ?? "") ||
+				!r.text.split("#1")[1]?.includes("mã L017"),
+			"L017 đứng #1",
+		);
+		expect(
+			!js(`return ${LAST}.innerText.split('#2')[0].includes('mã L017')`),
+			"L017 đứng #1",
+		);
+	},
+);
+
+// E. Chào hỏi
+await step(
+	"E1 'hello' khi đã nhớ nhu cầu → 0 token, chào + gợi ý bằng nút",
+	async () => {
+		await fresh();
+		await send(SEARCH);
+		const r = await send("hello");
+		expect(
+			r.text.includes("0 token") && /Chào bạn/.test(r.text),
+			"không chào hoặc tốn token",
+		);
+		expect(r.quick.length >= 2, "thiếu nút gợi ý");
+	},
+);
+await step("E2 'hi' khi chưa nhớ gì → hỏi khu vực", async () => {
+	await fresh();
+	const r = await send("hi");
+	expect(/Bạn muốn tìm ở khu vực nào/.test(r.text), "không hỏi khu vực");
+});
+
+// F. Thẻ xác nhận
+async function toCardUI(text) {
+	let r = await send(text);
+	if (!r.hasCard) r = await clickQuick(/\d{2}\/\d{2} \d{2}:\d{2}/, r);
+	expect(r.hasCard, "không ra được thẻ");
+	return r;
+}
+const BOOK = `${SEARCH}. Đặt lịch xem căn tốt nhất vào thứ 7 này`;
+await step("F1 Huỷ thẻ → không đặt gì", async () => {
+	await fresh();
+	await toCardUI(BOOK);
+	js(
+		`[...${LAST}.querySelectorAll('[aria-label="Thẻ xác nhận"] button')].find(b => b.innerText === 'Huỷ').click(); return 1`,
+	);
+	await until(`return ${LAST}.innerText.includes('Đã huỷ thẻ')`, "thẻ đã huỷ");
+});
+await step(
+	"F2 Đổi giờ trên thẻ → Lưu → Xác nhận đặt đúng giờ mới",
+	async () => {
+		await fresh();
+		const first = await send(SEARCH);
+		const topId = /mã (L\d+)/.exec(first.text.split("#2")[0] ?? "")?.[1];
+		const top = sample.listings.find((l) => l.id === topId);
+		await rpc("examiner/load", {
+			data: {
+				listings: [
+					{
+						...top,
+						viewing_slots: [
+							"2026-12-19T09:00:00+07:00",
+							"2026-12-19T17:00:00+07:00",
+						],
+					},
+				],
+			},
+			mode: "append",
+		});
+		await toCardUI("đặt lịch xem căn tốt nhất vào thứ 7 này");
+		js(
+			`${LAST}.querySelector('[aria-label="Thẻ xác nhận"] [role=combobox]').click(); return 1`,
+		);
+		await sleep(300);
+		const options = js(
+			`return [...document.querySelectorAll('[role=option]')].map(o => o.innerText)`,
+		);
+		const current = js(
+			`return ${LAST}.querySelector('[aria-label="Thẻ xác nhận"] [role=combobox]').innerText`,
+		);
+		const other = options.find((o) => o !== current);
+		expect(other, `thẻ chỉ có 1 khung giờ (${current})`);
+		// Bấm bằng JS: ở bản dev, nút devtools của TanStack Router có thể đè lên lựa chọn.
+		js(
+			`[...document.querySelectorAll('[role=option]')].find(o => o.innerText === ${JSON.stringify(other)}).click(); return 1`,
+		);
+		await sleep(300);
+		click("Lưu thay đổi");
+		await toast("Đã lưu");
+		click("Xác nhận");
+		const done = await until(
+			`const c = ${LAST}.querySelector('[aria-label="Thẻ xác nhận"]').innerText; return c.includes('Đã đặt lịch xem') && c`,
+			"đặt lịch",
+		);
+		expect(
+			done.includes(other.replace(/^T\d |^CN /, "")),
+			`đặt sai giờ: ${done.slice(0, 120)} (muốn ${other})`,
+		);
+		return `${current} → ${other}`;
+	},
+);
+await step(
+	"F3 Đổi Brief khi thẻ đang mở → thẻ cũ không xác nhận được",
+	async () => {
+		await fresh();
+		await toCardUI(BOOK);
+		const cardIdx = js(`return ${ITEMS}.length - 1`);
+		await send("à không, đổi thành tối đa 11 triệu");
+		js(
+			`const b = [...${ITEMS}[${cardIdx}].querySelectorAll('button')].find(x => x.innerText === 'Xác nhận'); b && b.click(); return !!b`,
+		);
+		await sleep(1200);
+		const bookings = (await rpc("tokens/export")).tasks;
+		const t = js(
+			`return ${ITEMS}[${cardIdx}].querySelector('[aria-label="Thẻ xác nhận"]').innerText`,
+		);
+		expect(!t.includes("Đã đặt lịch xem"), "thẻ cũ vẫn đặt được lịch");
+		return bookings ? "thẻ cũ bị từ chối" : "";
+	},
+);
+await step("F4 Ngày đã kín lịch → hỏi, không tự đặt ngày khác", async () => {
+	await fresh();
+	const first = await send(SEARCH);
+	const topId = /mã (L\d+)/.exec(first.text.split("#2")[0])?.[1];
+	const top = sample.listings.find((l) => l.id === topId);
+	await rpc("examiner/load", {
+		data: {
+			listings: [{ ...top, viewing_slots: ["2026-12-20T09:00:00+07:00"] }],
+		},
+		mode: "append",
+	});
+	const r = await send("đặt lịch xem căn tốt nhất vào thứ 7 này");
+	expect(!r.hasCard, "tự tạo thẻ sang ngày khác");
+	expect(/không còn lịch xem ngày 19\/12/.test(r.text), r.text.slice(0, 200));
+});
+
+// G. Màn Search Brief
+async function briefTab() {
+	ab(["find", "role", "tab", "click", "--name", "Search Brief"]);
+	await until(
+		`const p = ${PANEL}; return p && p.innerText.includes('Khu vực')`,
+		"bảng Brief",
+	);
+}
+function rowAction(label, button) {
+	return js(`const row = [...${PANEL}.querySelectorAll('tr')].find(r => r.cells[0]?.innerText === ${JSON.stringify(label)});
+		const b = row && [...row.querySelectorAll('button')].find(x => x.innerText === ${JSON.stringify(button)}); b && b.click(); return !!b`);
+}
+await step(
+	"G1 Sửa ngân sách bằng chữ '15 củ' trên màn Brief → 15 triệu, Đã chốt",
+	async () => {
+		await fresh();
+		await send(SEARCH);
+		await briefTab();
+		expect(rowAction("Ngân sách tối đa", "Sửa"), "không có nút Sửa");
+		await sleep(200);
+		js(
+			`const i = ${PANEL}.querySelector('form input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, '15 củ'); i.dispatchEvent(new Event('input', { bubbles: true })); return 1`,
+		);
+		js(`${PANEL}.querySelector('form button[type=submit]').click(); return 1`);
+		await until(
+			`return ${PANEL}.innerText.includes('15 triệu')`,
+			"hiện 15 triệu",
+		);
+		const b = await brief();
+		expect(
+			val(b, "budget_max") === 15_000_000 &&
+				b.budget_max.status === "confirmed",
+			JSON.stringify(b.budget_max),
+		);
+	},
+);
+await step("G2 Xoá một tiêu chí trên màn Brief", async () => {
+	await fresh();
+	await send(SEARCH);
+	await briefTab();
+	expect(rowAction("Thú nuôi", "Xoá"), "không có nút Xoá");
+	await until("return true", "");
+	await sleep(600);
+	expect(!val(await brief(), "pets"), "chưa xoá thú nuôi");
+});
+await step(
+	"G3 'Xoá tất cả điều AI nhớ' → quên hết, lần sau hỏi lại khu vực",
+	async () => {
+		await fresh();
+		await send(SEARCH);
+		await briefTab();
+		click("Xoá tất cả điều AI nhớ về tôi");
+		await sleep(800);
+		const b = await brief();
+		expect(!val(b, "areas") && !val(b, "budget_max"), "vẫn còn nhớ");
+		const r = await send("Có căn nào mới không?");
+		expect(/khu vực nào/.test(r.text), "không hỏi lại khu vực");
+	},
+);
+await step("G4 Guest: Brief chỉ sống trong phiên (D28)", async () => {
+	await fresh();
+	await pickRole("Khách (guest)");
+	await send(SEARCH);
+	click("Phiên mới");
+	await until(`return ${ITEMS}.length === 0`, "chat trống");
+	const r = await send("Có căn nào mới không?");
+	expect(/khu vực nào/.test(r.text), "guest vẫn được nhớ qua phiên");
+	await pickRole("Người thuê (renter)");
+});
+
+// H. Nạp dữ liệu
+await step(
+	"H1 File có tin lỗi → nạp phần đúng, báo số tin bị bỏ qua",
+	async () => {
+		await fresh();
+		const bad = join(tmpdir(), "gofind-e2e-bad.json");
+		writeFileSync(
+			bad,
+			JSON.stringify({
+				places: sample.places,
+				listings: [sample.listings[0], { id: "X1", title: "thiếu trường" }],
+			}),
+		);
+		js(
+			`document.querySelectorAll('header [role=combobox]')[1].click(); return 1`,
+		);
+		ab(["find", "role", "option", "click", "--name", "Xoá hết rồi nạp"]);
+		ab(["upload", "input[type=file]", bad]);
+		await toast("bỏ qua 1 tin lỗi");
+	},
+);
+await step("H2 File không phải JSON → báo lỗi, không đổi dữ liệu", async () => {
+	await fresh();
+	const bad = join(tmpdir(), "gofind-e2e-bad.txt.json");
+	writeFileSync(bad, "đây không phải json");
+	ab(["upload", "input[type=file]", bad]);
+	await toast("File không phải JSON hợp lệ");
+	const r = await send(SEARCH);
+	expect(r.listings.length === 3, "dữ liệu bị đổi");
+});
+await step("H3 Nạp thêm dữ liệu phụ → tìm được tin Quận 10", async () => {
+	await fresh();
+	js(
+		`document.querySelectorAll('header [role=combobox]')[1].click(); return 1`,
+	);
+	ab(["find", "role", "option", "click", "--name", "Nạp thêm"]);
+	ab(["upload", "input[type=file]", EXTRA_FILE]);
+	await toast("tổng 32 tin");
+	const r = await send("tìm căn ở quận 10 tối đa 12 triệu");
+	expect(
+		r.text.includes("mã L107") || r.text.includes("mã L108"),
+		r.listings.join(" | "),
+	);
+});
+
+// I. Nhật ký và đồng hồ
+await step(
+	"I1 Nhật ký đúng định dạng đề; lượt đánh số theo mã nhiệm vụ",
+	async () => {
+		await fresh();
+		await send(SEARCH);
+		await rpc("examiner/setTaskId", { taskId: "E2E-B" });
+		await send("hello");
+		const log = await rpc("tokens/export");
+		for (const k of ["run_id", "model", "exported_at", "tasks"])
+			expect(k in log, `thiếu ${k}`);
+		const b = log.tasks.find((t) => t.task_id === "E2E-B");
+		expect(b, "thiếu nhiệm vụ E2E-B");
+		for (const k of [
+			"task_id",
+			"plan",
+			"subtasks",
+			"calls",
+			"totals",
+			"turns",
+			"by_agent",
+		])
+			expect(k in b, `nhiệm vụ thiếu ${k}`);
+		expect(b.turns === 1, `E2E-B phải bắt đầu từ lượt 1, có ${b.turns}`);
+		expect(!FULL_PHONE.test(JSON.stringify(log)), "nhật ký có SĐT đầy đủ");
+	},
+);
+await step("I2 Đổi giờ giả lập → 'thứ 7 này' tính theo giờ mới", async () => {
+	await fresh({ clock: "2026-12-21T09:00" });
+	await send(`${SEARCH}, xem nhà thứ 7 này`);
+	expect(
+		val(await brief(), "viewing_date") === "2026-12-26",
+		`viewing_date=${val(await brief(), "viewing_date")}`,
+	);
 });
 
 ab(["close"]);
