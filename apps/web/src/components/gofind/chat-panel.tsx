@@ -45,9 +45,18 @@ export function ChatPanel({ onTurn }: { onTurn: (r: TurnResult) => void }) {
 	const [text, setText] = useState("");
 
 	// Hội thoại của phiên hiện tại (đã che số khi lưu ở backend).
-	const history = useQuery(orpc.chat.history.queryOptions());
+	// Chỉ dùng để khởi tạo khi mở trang / đổi phiên. Không tải lại khi focus tab: tải lại sẽ thay toàn bộ
+	// danh sách bằng id khác, mọi tin nhắn bị vẽ lại và khung chat bị giật.
+	const history = useQuery({
+		...orpc.chat.history.queryOptions(),
+		staleTime: Number.POSITIVE_INFINITY,
+		refetchOnWindowFocus: false,
+		refetchOnReconnect: false,
+	});
+	const [initialized, setInitialized] = useState(false);
 	useEffect(() => {
-		if (!history.data) return;
+		if (!history.data || initialized) return;
+		setInitialized(true);
 		setEntries(
 			history.data.messages.map((m) => ({
 				id: String(m.id),
@@ -59,7 +68,7 @@ export function ChatPanel({ onTurn }: { onTurn: (r: TurnResult) => void }) {
 						: undefined,
 			})),
 		);
-	}, [history.data]);
+	}, [history.data, initialized]);
 
 	const afterTurn = async (userText: string, r: TurnResult) => {
 		setEntries((e) => [
@@ -145,27 +154,21 @@ export function ChatPanel({ onTurn }: { onTurn: (r: TurnResult) => void }) {
 									)}
 								</MessageScrollerItem>
 							))}
-							{busy && (
-								<MessageScrollerItem messageId="pending">
-									<Message>
-										<MessageContent>
-											<Bubble variant="muted">
-												<BubbleContent className="text-muted-foreground text-sm">
-													Đang xử lý…
-												</BubbleContent>
-											</Bubble>
-										</MessageContent>
-									</Message>
-								</MessageScrollerItem>
-							)}
 						</MessageScrollerContent>
 					</MessageScrollerViewport>
 					<MessageScrollerButton direction="end" />
 				</MessageScroller>
 			</MessageScrollerProvider>
 
+			{/* Trạng thái nằm ngoài danh sách tin nhắn để không chèn/xoá phần tử trong vùng cuộn. */}
+			<p
+				className="text-muted-foreground h-5 border-t px-3 pt-1 text-xs"
+				aria-live="polite"
+			>
+				{busy ? "Đang xử lý…" : ""}
+			</p>
 			<form
-				className="flex items-end gap-2 border-t p-3"
+				className="flex items-end gap-2 p-3"
 				onSubmit={(e) => {
 					e.preventDefault();
 					submit(text);

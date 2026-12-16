@@ -4,6 +4,7 @@ import {
 	type Distance,
 	distancesTo,
 	findPlace,
+	fold,
 	type Listing,
 	nearestSlots,
 	newSince,
@@ -192,7 +193,22 @@ const handlers: Record<string, Handler> = {
 	},
 
 	async search(rc) {
-		const r = searchListings(rc.listings, criteria(rc.brief));
+		let r = searchListings(rc.listings, criteria(rc.brief));
+		// Từ khoá địa danh (vd "phan xích long"): chỉ giữ tin có từ khoá trong tiêu đề/địa chỉ.
+		const kws = rc.nlu.keywords.map(fold);
+		if (kws.length) {
+			const hit = (l: Listing) =>
+				kws.some((k) => fold(`${l.title} ${l.address_hint}`).includes(k));
+			const candidates = r.candidates.filter(hit);
+			const pet_unknown = r.pet_unknown.filter(hit);
+			if (candidates.length || pet_unknown.length) {
+				r = { ...r, candidates, pet_unknown, count: candidates.length };
+			} else {
+				rc.notes.push(
+					`Chưa có căn nào ở "${rc.nlu.keywords.join(", ")}" khớp các tiêu chí còn lại; mình hiện các căn khớp tiêu chí khác.`,
+				);
+			}
+		}
 		rc.out.search = { ...r, source: "search" };
 		if (r.count === 0 && r.pet_unknown.length === 0) {
 			rc.replan = "no_results";

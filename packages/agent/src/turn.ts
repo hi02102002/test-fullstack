@@ -9,6 +9,7 @@ import {
 	canonicalJson,
 	clearCriterion,
 	DEGRADE_AT,
+	fold,
 	maskPhonesInText,
 	type Plan,
 	type QuickAction,
@@ -326,6 +327,9 @@ export async function handleMessage(
 			),
 		],
 		places: ctx.places,
+		listingIndex: ctx.listings
+			.filter((l) => l.status === "active")
+			.map((l) => fold(`${l.title} ${l.address_hint}`)),
 		brief: ctx.brief,
 		shown: ctx.session.state.last_shown_ids.flatMap((id) =>
 			shown.filter((l) => l.id === id),
@@ -460,6 +464,7 @@ export async function handleAction(
 		unknownPlaces: [],
 		unknownAreas: [],
 		notices: [],
+		keywords: [],
 		source: "fastpath",
 		tokens: 0,
 		mode: "mock",

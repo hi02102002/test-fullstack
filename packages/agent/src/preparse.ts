@@ -36,6 +36,8 @@ export type Preparsed = {
 	unknownAreas: string[];
 	/** User muốn mua (GoFind chỉ hỗ trợ thuê). */
 	wantsToBuy: boolean;
+	/** Cụm địa danh sau "ở/tại/gần/đường/khu" (vd "phan xích long"); turn đối chiếu với tiêu đề/địa chỉ tin. */
+	phrases: string[];
 };
 
 export type Cue =
@@ -70,7 +72,7 @@ const CUES: [Cue, RegExp][] = [
 	["new", /có (căn|tin|nhà)( nào)? mới|căn mới|tin mới/u],
 	[
 		"search",
-		/(tìm|kiếm|kiem|tim|lọc|có căn nào|còn căn nào|gợi ý|cần thuê|muốn thuê|thuê)/u,
+		/(tìm|kiếm|kiem|tim|lọc|có căn nào|còn căn nào|gợi ý|cần thuê|muốn thuê|thuê|muốn xem căn|xem căn|xem các căn|xem nhà ở)/u,
 	],
 	[
 		"rank",
@@ -88,8 +90,10 @@ const CUES: [Cue, RegExp][] = [
 ];
 
 function bedroomsOf(t: string): number | null {
-	const m = /(\d+)\s*(?:pn|p\.n|phòng ngủ|phòng)(?![\p{L}])/u.exec(t);
-	if (m?.[1]) return Number(m[1]);
+	// "2pn", "2 phòng ngủ", và cách viết tắt "2p" (chỉ nhận 1–6 để không nhầm "10p" = 10 phút).
+	const m =
+		/(?<![\d.,])(\d+)\s*(?:pn|p\.n|phòng ngủ|phòng|p)(?![\p{L}\d])/u.exec(t);
+	if (m?.[1] && Number(m[1]) >= 1 && Number(m[1]) <= 6) return Number(m[1]);
 	const w = /(một|hai|ba|bốn) phòng ngủ/u.exec(t);
 	return w?.[1] ? (WORD_NUM[w[1]] ?? null) : null;
 }
@@ -252,7 +256,22 @@ export function preparse(
 		rankN: rankNOf(t),
 		unknownAreas: unknownAreasOf(t, ctx),
 		wantsToBuy: /(?<![\p{L}])mua(?![\p{L}])/u.test(t) && !/thuê/u.test(t),
+		phrases: phrasesOf(t),
 	};
+}
+
+const PHRASE_STOP =
+	/\s+(rồi|và|với|nhé|nha|nhá|giá|tối đa|tối thiểu|dưới|trên|khoảng|tầm|có|cho|vào|lúc|thứ|chủ nhật|ngày|mai|hôm|tuần|đi|không|ko|được|\d).*$/u;
+
+function phrasesOf(t: string): string[] {
+	const out: string[] = [];
+	for (const m of t.matchAll(
+		/(?<![\p{L}])(?:ở|tại|gần|đường|khu|quanh|khu vực)\s+([^,.;!?\n]{3,40})/gu,
+	)) {
+		const p = (m[1] ?? "").replace(PHRASE_STOP, "").trim();
+		if (p.length >= 3) out.push(p);
+	}
+	return [...new Set(out)];
 }
 
 /** "quận 10", "q.10" mà không có tin nào ở đó (và không phải tên một địa điểm mốc như "quận 1"). */

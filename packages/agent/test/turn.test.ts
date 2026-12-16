@@ -257,6 +257,20 @@ describe("sample task (mock mode, no key)", () => {
 		expect(ty.listings.map((l) => l.id)).toEqual(["L101"]);
 	});
 
+	it("street names in titles/addresses work as a location keyword", async () => {
+		await handleMessage(db, "tìm căn ở Phú Nhuận tối đa 12 triệu nuôi mèo");
+		const r = await handleMessage(db, "tôi muốn xem căn 2p ở phan xích long");
+		expect(r.listings.map((l) => l.id)).toEqual(["L003"]);
+		expect(r.text).toContain('gần "phan xích long"');
+		expect(r.text).not.toContain("Mình đang nhớ nhu cầu");
+	});
+
+	it("keyword search works even before any brief exists, then asks what is missing", async () => {
+		const r = await handleMessage(db, "tôi muốn xem căn 2p ở phan xích long");
+		expect(r.listings[0]?.id).toBe("L003");
+		expect(r.question?.type).toBe("missing_required");
+	});
+
 	it("guest cannot get a confirmation card", async () => {
 		await setSettings(db, { role: "guest" });
 		await newSession(db);

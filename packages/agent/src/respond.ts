@@ -346,8 +346,11 @@ export function compose(rc: RunCtx): TurnReply {
 			const extra = s.pet_unknown.length
 				? `, thêm ${s.pet_unknown.length} căn chưa rõ chính sách thú nuôi`
 				: "";
+			const kw = rc.nlu.keywords.length
+				? ` · gần "${rc.nlu.keywords.join(", ")}"`
+				: "";
 			lines.push(
-				`Tìm theo: ${crit || "(chưa có tiêu chí)"}. Có ${s.count} căn phù hợp${extra}.`,
+				`Tìm theo: ${crit || "(chưa có tiêu chí)"}${kw}. Có ${s.count} căn phù hợp${extra}.`,
 			);
 		}
 	}

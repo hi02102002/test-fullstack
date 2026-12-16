@@ -6,6 +6,7 @@ import {
 	findAreas,
 	findMoney,
 	findPlace,
+	fold,
 	normalizeText,
 	type Place,
 	parseDateTime,
@@ -75,6 +76,8 @@ export type NluResult = {
 	unknownAreas: string[];
 	/** Thông báo phạm vi (vd: chỉ hỗ trợ thuê). */
 	notices: string[];
+	/** Từ khoá địa danh khớp tiêu đề/địa chỉ tin (vd "phan xích long"): lọc trong lượt này. */
+	keywords: string[];
 	source: "fastpath" | "model" | "regex";
 	tokens: number;
 	mode: "live" | "mock";
@@ -106,6 +109,7 @@ const base = (p: Preparsed, over: Partial<NluResult>): NluResult => ({
 	unknownPlaces: p.unknownPlace ? [p.unknownPlace] : [],
 	unknownAreas: p.unknownAreas,
 	notices: noticesOf(p),
+	keywords: [],
 	source: "fastpath",
 	tokens: 0,
 	mode: "mock",
@@ -243,6 +247,8 @@ function normalizeModelPatch(
 }
 
 export type NluInput = {
+	/** fold(tiêu đề + địa chỉ) của các tin đang active, để nhận ra từ khoá địa danh. */
+	listingIndex?: string[];
 	text: string;
 	now: Date;
 	areas: string[];
@@ -327,6 +333,30 @@ export async function understand(input: NluInput): Promise<NluResult> {
 		if (!steps.some((s) => s.startsWith("rank"))) steps.push("rank:3");
 	}
 
+	// Từ khoá địa danh (tên đường, khu phố) có trong tiêu đề/địa chỉ tin: dùng để lọc, không coi là khu vực lạ.
+	const index = input.listingIndex ?? [];
+	const inListings = (x: string) => {
+		const f = fold(x);
+		return f.length >= 3 && index.some((i) => i.includes(f));
+	};
+	const isAreaOrPlace = (x: string) =>
+		findAreas(x, input.areas).length > 0 || findPlace(x, input.places) !== null;
+	const keywords = [
+		...new Set(
+			[...p.phrases, ...unknownAreas].filter(
+				(x) => !isAreaOrPlace(x) && inListings(x),
+			),
+		),
+	];
+	for (let i = unknownAreas.length - 1; i >= 0; i--)
+		if (keywords.some((k) => fold(k) === fold(unknownAreas[i] ?? "")))
+			unknownAreas.splice(i, 1);
+	if (
+		keywords.length &&
+		!steps.some((x) => x === "search" || x === "new_since_last")
+	)
+		steps.unshift("search");
+
 	// Có tìm kiếm thì luôn xếp hạng để hiện kết quả (model có lúc chỉ trả "search").
 	if (
 		steps.some((x) => x === "search" || x === "new_since_last") &&
@@ -356,6 +386,7 @@ export async function understand(input: NluInput): Promise<NluResult> {
 		unknownPlaces,
 		unknownAreas: [...new Set(unknownAreas)],
 		notices: noticesOf(p),
+		keywords,
 		source: res.mode === "mock" || !res.data ? "regex" : "model",
 		tokens: res.tokens,
 		mode: res.mode,

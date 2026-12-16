@@ -92,6 +92,14 @@ describe("preparse", () => {
 		expect(p.unknownPlace).toBe("landmark 81");
 	});
 
+	it("'2p' means 2 bedrooms; location phrases are captured; 'xem căn' is a search", () => {
+		const p = preparse("tôi muốn xem căn 2p ở phan xích long", ctx);
+		expect(val(p, "bedrooms")).toBe(2);
+		expect(p.phrases).toEqual(["phan xích long"]);
+		expect(p.cues).toContain("search");
+		expect(val(preparse("đi 10p là tới", ctx), "bedrooms")).toBeUndefined();
+	});
+
 	it("ordinals and move-in dates", () => {
 		expect(preparse("căn thứ 2 đi", ctx).ordinal).toBe(2);
 		expect(preparse("căn số ba", ctx).ordinal).toBe(3);
