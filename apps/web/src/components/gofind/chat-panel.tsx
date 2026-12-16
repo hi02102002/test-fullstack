@@ -39,14 +39,20 @@ const EXAMPLES = [
 	"Căn thứ 2 đi",
 ];
 
-export function ChatPanel({ onTurn }: { onTurn: (r: TurnResult) => void }) {
+export function ChatPanel({
+	sessionId,
+	onTurn,
+}: {
+	sessionId: string;
+	onTurn: (r: TurnResult) => void;
+}) {
 	const qc = useQueryClient();
 	const [entries, setEntries] = useState<Entry[]>([]);
 	const [text, setText] = useState("");
 
-	// Chỉ tải khi mở trang / đổi phiên: tải lại khi focus tab sẽ vẽ lại cả danh sách và làm khung chat giật.
 	const history = useQuery({
 		...orpc.chat.history.queryOptions(),
+		queryKey: [...orpc.chat.history.queryKey(), sessionId],
 		staleTime: Number.POSITIVE_INFINITY,
 		refetchOnWindowFocus: false,
 		refetchOnReconnect: false,

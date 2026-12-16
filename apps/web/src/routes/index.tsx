@@ -62,7 +62,6 @@ function App() {
 			</p>
 		);
 
-	// Kế hoạch hiển thị: của lượt vừa chạy; nếu tải lại trang thì lấy kế hoạch mới nhất của phiên.
 	const stored = current.data ? fromStored(current.data) : null;
 	const plan =
 		lastTurn?.plan && lastTurn.session_id === settings.data.session_id
@@ -77,7 +76,11 @@ function App() {
 				onSessionChange={() => setLastTurn(null)}
 			/>
 			<main className="grid min-h-0 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-1">
-				<ChatPanel key={settings.data.session_id} onTurn={setLastTurn} />
+				<ChatPanel
+					key={settings.data.session_id}
+					sessionId={settings.data.session_id}
+					onTurn={setLastTurn}
+				/>
 				<Tabs
 					defaultValue="brief"
 					className="min-h-0 border-t lg:border-t-0 lg:border-l"
