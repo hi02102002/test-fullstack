@@ -2,7 +2,7 @@
 
 Mỗi task dự kiến khoảng 15–40 phút, có tiêu chí "xong" kiểm tra được. `→` là phụ thuộc. ⚡ là có thể làm song song với task liền trước. ✂️ là cắt được khi thiếu giờ (theo DECISIONS §6).
 
-## P1. Core (`packages/core`) — 1h45
+## P1. Core (`packages/core`) — 1h45 ✅ (180 test)
 
 | # | Task | Xong khi | Trạng thái |
 |---|---|---|---|
@@ -15,15 +15,15 @@ Mỗi task dự kiến khoảng 15–40 phút, có tiêu chí "xong" kiểm tra 
 | 1.7 | `brief.ts` (máy trạng thái) | type-check | ✅ |
 | 1.8 | `listings.ts` (khoảng cách, trùng, lọc, xếp hạng, slots, che số theo vai) | type-check | ✅ |
 | 1.9 | `sanitize.ts`, `risk.ts`, `schema.ts` | type-check | ✅ |
-| 1.10 | Test money: củ, tỏi, tr5, k, 12.000.000, tối đa/từ/tầm/khoảng, không ăn nhầm "2 phòng" | `vitest` xanh | ⬜ |
-| 1.11 | Test date: thứ 7 này/tuần sau, mai/mốt, cuối tuần, dd/mm, 9h sáng/3 giờ chiều, biên thứ 7 sau 18h | xanh | ⬜ |
-| 1.12 | Test phone + `viewListing`: mọi dạng số, 3 vai, owner khác id | xanh | ⬜ |
-| 1.13 | Test confirm: đúng params, sai params, dùng lại, hết hạn, sai user, sau revise token cũ chết | xanh | ⬜ |
-| 1.14 | Test brief: inferred không tự lên confirmed, xung đột, correction, stale 14 ngày / phiên mới | xanh | ⬜ |
-| 1.15 | Test listings: gộp tin trùng, lọc pet, xếp hạng, lấp chỗ bằng tin pet unknown, slotsOn, newSince | xanh | ⬜ |
-| 1.16 | `ambiguity.ts` (5 bộ dò, chọn 1 câu hỏi, quick reply) + test | xanh | ⬜ |
-| 1.17 | `planner.ts` (catalog 12 bước → DAG, kiểm tra không chu trình, bỏ bước lạ) + test | xanh | ⬜ |
-| 1.18 | Task `test` trong turbo + script `pnpm test` ở root | `pnpm test` chạy từ root | ⬜ |
+| 1.10 | Test money: củ, tỏi, tr5, k, 12.000.000, tối đa/từ/tầm/khoảng, không ăn nhầm "2 phòng" | `vitest` xanh | ✅ |
+| 1.11 | Test date: thứ 7 này/tuần sau, mai/mốt, cuối tuần, dd/mm, 9h sáng/3 giờ chiều, biên thứ 7 sau 18h | xanh | ✅ |
+| 1.12 | Test phone + `viewListing`: mọi dạng số, 3 vai, owner khác id | xanh | ✅ |
+| 1.13 | Test confirm: đúng params, sai params, dùng lại, hết hạn, sai user, sau revise token cũ chết | xanh | ✅ |
+| 1.14 | Test brief: inferred không tự lên confirmed, xung đột, correction, stale 14 ngày / phiên mới | xanh | ✅ |
+| 1.15 | Test listings: gộp tin trùng, lọc pet, xếp hạng, lấp chỗ bằng tin pet unknown, slotsOn, newSince | xanh | ✅ |
+| 1.16 | `ambiguity.ts` (5 bộ dò, chọn 1 câu hỏi, quick reply) + test | xanh | ✅ |
+| 1.17 | `planner.ts` (catalog 12 bước → DAG, kiểm tra không chu trình, bỏ bước lạ) + test | xanh | ✅ |
+| 1.18 | Task `test` trong turbo + script `pnpm test` ở root | `pnpm test` chạy từ root | ✅ |
 
 ## P2. Dữ liệu (`packages/db`) — 1h → P1
 

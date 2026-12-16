@@ -1,0 +1,21 @@
+{
+	"name": "@hoanghuy-test-mid/core",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./*": "./src/*.ts"
+	},
+	"scripts": {
+		"build": "tsc -b",
+		"check-types": "tsc -b",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@hoanghuy-test-mid/config": "workspace:*",
+		"typescript": "catalog:",
+		"vitest": "^5.1.2"
+	}
+}
