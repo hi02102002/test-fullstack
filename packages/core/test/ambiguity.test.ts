@@ -126,6 +126,25 @@ describe("detectAmbiguities", () => {
 		).toEqual([]);
 	});
 
+	it("unclear reference: buttons use the distinguishing label; long phrases are cut at a word", () => {
+		const T = "Căn hộ 2PN Phú Nhuận gần công viên Gia Định";
+		const list = run({
+			refs: [
+				{
+					raw: "căn hộ 2PN Phú Nhuận gần công viên Gia Định có ban công rộng và bếp riêng",
+					candidates: [
+						{ id: "L329", title: T, label: `${T} · 8,2 triệu` },
+						{ id: "L257", title: T, label: `${T} · 9,5 triệu` },
+					],
+				},
+			],
+		});
+		const labels = list[0]?.quick_replies.map((q) => q.label) ?? [];
+		expect(new Set(labels).size).toBe(2);
+		expect(list[0]?.question).toContain("…");
+		expect(list[0]?.question).not.toMatch(/Gia Đ"/);
+	});
+
 	it("low intent confidence → unclear intent", () => {
 		expect(run({ intent: { confidence: 0.4 } })[0]?.type).toBe(
 			"unclear_intent",

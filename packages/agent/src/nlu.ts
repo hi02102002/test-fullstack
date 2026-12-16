@@ -57,7 +57,7 @@ export const NluSchema = z.object({
 		)
 		.max(10)
 		.default([]),
-	refs: z.array(z.string().max(40)).max(3).default([]),
+	refs: z.array(z.string().max(80)).max(3).default([]),
 	steps: z.array(z.string().max(40)).max(12).default([]),
 });
 export type NluOut = z.infer<typeof NluSchema>;

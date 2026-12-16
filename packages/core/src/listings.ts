@@ -1,4 +1,5 @@
 import type { PetKind } from "./brief";
+import { formatVnd } from "./money";
 import {
 	canSeeFullPhone,
 	maskPhone,
@@ -377,4 +378,36 @@ export function viewListing(l: Listing, viewer: Viewer): Listing {
 			phone: l.contact.phone ? maskPhone(l.contact.phone) : "",
 		},
 	};
+}
+
+/** Cắt ở ranh giới từ, thêm "…" nếu bị cắt. */
+export function shortText(text: string, max: number): string {
+	if (text.length <= max) return text;
+	const cut = text.slice(0, max);
+	const i = cut.lastIndexOf(" ");
+	return `${(i > max / 2 ? cut.slice(0, i) : cut).trimEnd()}…`;
+}
+
+/**
+ * Nhãn nút chọn căn: tiêu đề rút gọn + giá; nếu vẫn trùng thì thêm diện tích, rồi mã tin.
+ * Dữ liệu thật có nhiều tin cùng tiêu đề (vd "Căn hộ 2PN Phú Nhuận gần công viên Gia Định").
+ */
+export function choiceLabels(
+	items: { id: string; title: string; price_vnd: number; size_m2: number }[],
+): string[] {
+	const levels = [
+		(l: (typeof items)[number]) =>
+			`${shortText(l.title, 40)} · ${formatVnd(l.price_vnd)}`,
+		(l: (typeof items)[number]) =>
+			`${shortText(l.title, 40)} · ${formatVnd(l.price_vnd)} · ${l.size_m2}m²`,
+		(l: (typeof items)[number]) =>
+			`${shortText(l.title, 32)} · ${formatVnd(l.price_vnd)} · ${l.size_m2}m² · ${l.id}`,
+	];
+	return items.map((l) => {
+		for (const make of levels) {
+			const mine = make(l);
+			if (items.filter((o) => make(o) === mine).length === 1) return mine;
+		}
+		return levels[2]?.(l) ?? l.id;
+	});
 }

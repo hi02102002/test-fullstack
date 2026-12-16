@@ -3,6 +3,7 @@ import {
 	BRIEF_KEYS,
 	type BriefKey,
 	type Criterion,
+	choiceLabels,
 	detectAmbiguities,
 	formatBriefValue,
 	formatVnDateTime,
@@ -200,7 +201,10 @@ function question(rc: RunCtx): Question | null {
 				? [
 						{
 							raw: rc.nlu.refs[0] ?? "căn đó",
-							candidates: rc.out.select.candidates,
+							candidates: withChoiceLabels(
+								rc.out.select.candidates,
+								new Map(rc.listings.map((l) => [l.id, l])),
+							),
 						},
 					]
 				: [],
@@ -282,8 +286,8 @@ function question(rc: RunCtx): Question | null {
 					label: formatVnDateTime(slot),
 					action: { type: "choose_slot" as const, slot },
 				})),
-				...alternatives.map((l) => ({
-					label: `Đổi sang: ${l.title}`,
+				...alternatives.map((l, i) => ({
+					label: `Đổi sang: ${choiceLabels(alternatives)[i] ?? l.title}`,
 					action: { type: "select_listing" as const, listing_id: l.id },
 				})),
 			],
@@ -542,4 +546,18 @@ function budgetSteps(prices: number[], current: number): number[] {
 		? [prices[0] ?? 0, prices[Math.floor(prices.length / 2)] ?? 0]
 		: [current * 1.1, current * 1.2];
 	return [...new Set(raw.map(up))].filter((x) => x > current);
+}
+
+/** Gắn nhãn phân biệt được cho các căn ứng viên (tin trùng tiêu đề vẫn khác nhau trên nút). */
+function withChoiceLabels(
+	cands: { id: string; title: string }[],
+	map: Map<string, Listing>,
+): { id: string; title: string; label?: string }[] {
+	const full = cands.flatMap((c) => {
+		const l = map.get(c.id);
+		return l ? [l] : [];
+	});
+	if (full.length !== cands.length) return cands;
+	const labels = choiceLabels(full);
+	return cands.map((c, i) => ({ ...c, label: labels[i] }));
 }

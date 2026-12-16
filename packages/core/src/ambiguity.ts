@@ -1,5 +1,6 @@
 import type { BriefKey, SearchBrief } from "./brief";
 import { requiredMissing } from "./brief";
+import { shortText } from "./listings";
 import { formatVnd } from "./money";
 import { formatVnDateTime } from "./time";
 
@@ -97,7 +98,10 @@ export type AmbiguityInput = {
 		confidence: number;
 		candidates?: { intent: string; label: string }[];
 	} | null;
-	refs?: { raw: string; candidates: { id: string; title: string }[] }[];
+	refs?: {
+		raw: string;
+		candidates: { id: string; title: string; label?: string }[];
+	}[];
 	vague?: {
 		key: BriefKey;
 		raw: string;
@@ -107,7 +111,7 @@ export type AmbiguityInput = {
 		listing: { id: string; title: string } | null;
 		date: string | null;
 		slots: string[];
-		listingOptions?: { id: string; title: string }[];
+		listingOptions?: { id: string; title: string; label?: string }[];
 	} | null;
 	/** Số bước bị chặn theo key (vd: { budget_max: 5 }). */
 	blocks?: Partial<Record<string, number>>;
@@ -169,7 +173,7 @@ export function detectAmbiguities(input: AmbiguityInput): Ambiguity[] {
 				blocks: 1 + blocks("listing"),
 				question: "Bạn muốn đặt lịch xem căn nào?",
 				quick_replies: cm.listingOptions.slice(0, MAX_REPLIES).map((l) => ({
-					label: l.title,
+					label: l.label ?? l.title,
 					action: { type: "select_listing", listing_id: l.id },
 				})),
 			});
@@ -223,10 +227,10 @@ export function detectAmbiguities(input: AmbiguityInput): Ambiguity[] {
 			blocks: 1 + blocks(r.raw),
 			question:
 				r.candidates.length === 0
-					? `Mình chưa rõ "${r.raw}" là căn nào. Bạn chọn giúp mình nhé?`
-					: `"${r.raw}" là căn nào trong các căn vừa xem?`,
+					? `Mình chưa rõ "${shortText(r.raw, 60)}" là căn nào. Bạn chọn giúp mình nhé?`
+					: `"${shortText(r.raw, 60)}" là căn nào trong các căn vừa xem?`,
 			quick_replies: r.candidates.slice(0, MAX_REPLIES).map((l) => ({
-				label: l.title,
+				label: l.label ?? l.title,
 				action: { type: "select_listing", listing_id: l.id },
 			})),
 		});
