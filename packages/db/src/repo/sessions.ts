@@ -8,7 +8,7 @@ import {
 } from "@hoanghuy-test-mid/core";
 import { and, eq, isNull } from "drizzle-orm";
 
-import type { Database } from "../index";
+import type { Database } from "#/index";
 import {
 	appSettings,
 	auditLog,
@@ -24,7 +24,7 @@ import {
 	sessionState,
 	sessions,
 	turns,
-} from "../schema";
+} from "#/schema";
 import {
 	getSettings,
 	newRunId,

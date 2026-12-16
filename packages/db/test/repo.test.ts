@@ -7,7 +7,7 @@ import {
 } from "@hoanghuy-test-mid/core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { createDb } from "../src";
+import { createDb } from "#/index";
 import {
 	createListingService,
 	currentSession,
@@ -22,7 +22,7 @@ import {
 	seenState,
 	setClock,
 	setSettings,
-} from "../src/repo";
+} from "#/repo";
 
 // Test tích hợp với Postgres thật. Mặc định dùng DB test trong docker-compose (cổng 5434).
 const TEST_DB_URL =

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findMoney, formatVnd, parseAmount } from "../src/money";
+import { findMoney, formatVnd, parseAmount } from "#/money";
 
 describe("parseAmount", () => {
 	it.each([

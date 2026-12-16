@@ -14,9 +14,9 @@ import {
 	searchListings,
 	slotsOn,
 	topN,
-} from "../src/listings";
-import { detectInjection, safeTitle } from "../src/sanitize";
-import { type Listing, type Place, parseDataFile } from "../src/schema";
+} from "#/listings";
+import { detectInjection, safeTitle } from "#/sanitize";
+import { type Listing, type Place, parseDataFile } from "#/schema";
 
 const NOW = new Date("2026-12-16T10:00:00+07:00");
 

@@ -7,7 +7,7 @@ import {
 	createConfirmGate,
 	createMemoryConfirmStore,
 	hashParams,
-} from "../src/confirm";
+} from "#/confirm";
 
 const SECRET = "test-secret-0123456789abcdef";
 const T0 = Date.parse("2026-12-16T10:00:00+07:00");

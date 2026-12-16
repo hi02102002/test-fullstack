@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { viewListing } from "../src/listings";
+import { viewListing } from "#/listings";
 import {
 	canSeeFullPhone,
 	containsPhone,
@@ -10,8 +10,8 @@ import {
 	maskPhonesInText,
 	normalizePhone,
 	type Viewer,
-} from "../src/phone";
-import type { Listing } from "../src/schema";
+} from "#/phone";
+import type { Listing } from "#/schema";
 
 describe("maskPhone", () => {
 	it("keeps first 3 and last 3 digits", () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { parseDateTime } from "../src/date";
-import { dowOf, vnDate } from "../src/time";
+import { parseDateTime } from "#/date";
+import { dowOf, vnDate } from "#/time";
 
 // Thứ 4, 16/12/2026 10:00 giờ VN
 const WED = new Date("2026-12-16T10:00:00+07:00");

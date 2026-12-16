@@ -1,24 +1,33 @@
 {
-  "name": "@hoanghuy-test-mid/api",
-  "type": "module",
-  "exports": {
-    ".": "./src/index.ts",
-    "./*": "./src/*.ts"
-  },
-  "scripts": {
-    "build": "tsc -b",
-    "check-types": "tsc -b"
-  },
-  "dependencies": {
-    "@hoanghuy-test-mid/db": "workspace:*",
-    "@orpc/client": "catalog:",
-    "@orpc/openapi": "catalog:",
-    "@orpc/server": "catalog:",
-    "@orpc/zod": "catalog:",
-    "zod": "catalog:"
-  },
-  "devDependencies": {
-    "@hoanghuy-test-mid/config": "workspace:*",
-    "typescript": "catalog:"
-  }
+	"name": "@hoanghuy-test-mid/api",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./*": "./src/*.ts"
+	},
+	"imports": {
+		"#/*": {
+			"types": [
+				"./src/*.ts",
+				"./src/*/index.ts"
+			],
+			"default": "./src/*"
+		}
+	},
+	"scripts": {
+		"build": "tsc -b",
+		"check-types": "tsc -b"
+	},
+	"dependencies": {
+		"@hoanghuy-test-mid/db": "workspace:*",
+		"@orpc/client": "catalog:",
+		"@orpc/openapi": "catalog:",
+		"@orpc/server": "catalog:",
+		"@orpc/zod": "catalog:",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@hoanghuy-test-mid/config": "workspace:*",
+		"typescript": "catalog:"
+	}
 }

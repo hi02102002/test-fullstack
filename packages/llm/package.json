@@ -5,6 +5,15 @@
 		".": "./src/index.ts",
 		"./*": "./src/*.ts"
 	},
+	"imports": {
+		"#/*": {
+			"types": [
+				"./src/*.ts",
+				"./src/*/index.ts"
+			],
+			"default": "./src/*"
+		}
+	},
 	"scripts": {
 		"build": "tsc -b",
 		"check-types": "tsc -b",

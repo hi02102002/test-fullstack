@@ -8,10 +8,10 @@ import {
 	markDuplicates,
 	searchListings,
 	topN,
-} from "../src/listings";
-import { containsPhone } from "../src/phone";
-import { hasInjection } from "../src/sanitize";
-import { parseDataFile } from "../src/schema";
+} from "#/listings";
+import { containsPhone } from "#/phone";
+import { hasInjection } from "#/sanitize";
+import { parseDataFile } from "#/schema";
 
 const NOW = new Date("2026-12-16T10:00:00+07:00");
 const raw = JSON.parse(

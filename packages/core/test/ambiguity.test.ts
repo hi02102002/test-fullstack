@@ -5,13 +5,13 @@ import {
 	budgetLevels,
 	detectAmbiguities,
 	pickQuestion,
-} from "../src/ambiguity";
+} from "#/ambiguity";
 import {
 	applyPatch,
 	type BriefPatch,
 	emptyBrief,
 	type SearchBrief,
-} from "../src/brief";
+} from "#/brief";
 
 const ctx = { now: new Date("2026-12-16T10:00:00+07:00"), turn: 1 };
 const brief = (...p: BriefPatch[]): SearchBrief =>

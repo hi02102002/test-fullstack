@@ -13,8 +13,8 @@ import {
 	safeError,
 	setModelConfig,
 	testConnection,
-} from "../src";
-import { _resetKeyStore } from "../src/keystore";
+} from "#/index";
+import { _resetKeyStore } from "#/keystore";
 
 const KEY = "sk-test-SECRET-1234567890abcd";
 const BASE = "https://api.example.com/v1";

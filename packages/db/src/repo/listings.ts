@@ -10,8 +10,8 @@ import {
 } from "@hoanghuy-test-mid/core";
 import { eq } from "drizzle-orm";
 
-import type { Database } from "../index";
-import { listings, places } from "../schema";
+import type { Database } from "#/index";
+import { listings, places } from "#/schema";
 
 type Row = typeof listings.$inferSelect;
 

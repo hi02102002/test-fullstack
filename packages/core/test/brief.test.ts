@@ -11,7 +11,7 @@ import {
 	requiredMissing,
 	resolveConflict,
 	type SearchBrief,
-} from "../src/brief";
+} from "#/brief";
 
 const NOW = new Date("2026-12-16T10:00:00+07:00");
 const ctx = { now: NOW, turn: 1 };

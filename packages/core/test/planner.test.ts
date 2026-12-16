@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildPlan, type Plan, topoLevels } from "../src/planner";
+import { buildPlan, type Plan, topoLevels } from "#/planner";
 
 const NOW = new Date("2026-12-16T10:00:00+07:00");
 const plan = (steps: string[], modelNlu = true) =>

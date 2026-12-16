@@ -4,8 +4,8 @@ import type { Role, Viewer } from "@hoanghuy-test-mid/core";
 import { vnDate } from "@hoanghuy-test-mid/core";
 import { eq, sql } from "drizzle-orm";
 
-import type { Database } from "../index";
-import { appSettings } from "../schema";
+import type { Database } from "#/index";
+import { appSettings } from "#/schema";
 
 // Cài đặt của buổi chạy. Lưu ý: API Key KHÔNG BAO GIỜ nằm ở đây (chỉ trong RAM, packages/llm).
 
