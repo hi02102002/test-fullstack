@@ -41,7 +41,7 @@ function MessageScrollerViewport({
 		<MessageScrollerPrimitive.Viewport
 			data-slot="message-scroller-viewport"
 			className={cn(
-				"cn-message-scroller-viewport scroll-fade-b size-full min-h-0 min-w-0 scrollbar-thin scrollbar-gutter-stable overflow-y-auto overscroll-contain contain-content data-autoscrolling:scrollbar-none",
+				"cn-message-scroller-viewport scroll-fade-b size-full min-h-0 min-w-0 scrollbar-thin scrollbar-gutter-stable overflow-y-auto overscroll-contain contain-content",
 				className,
 			)}
 			{...props}
@@ -75,7 +75,7 @@ function MessageScrollerItem({
 			data-slot="message-scroller-item"
 			scrollAnchor={scrollAnchor}
 			className={cn(
-				"cn-message-scroller-item min-w-0 shrink-0 [contain-intrinsic-size:auto_10rem] [content-visibility:auto]",
+				"cn-message-scroller-item min-w-0 shrink-0",
 				className,
 			)}
 			{...props}
