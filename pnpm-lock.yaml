@@ -326,6 +326,9 @@ importers:
       sonner:
         specifier: 'catalog:'
         version: 2.0.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      srvx:
+        specifier: 1.0.10
+        version: 1.0.10
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.5

@@ -11,3 +11,4 @@ export type Database = ReturnType<typeof createDb>;
 
 export * from "./repo";
 export * as schema from "./schema";
+export { bootstrap } from "./bootstrap";

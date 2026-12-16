@@ -1,0 +1,6 @@
+# Chỉ để phát triển: mở cổng Postgres ra máy host (5434) để chạy `pnpm dev:web` và test.
+#   docker compose -f docker-compose.yml -f compose.dev.yml up -d db
+services:
+  db:
+    ports:
+      - "5434:5432"

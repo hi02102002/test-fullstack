@@ -5,8 +5,6 @@ services:
       POSTGRES_USER: gofind
       POSTGRES_PASSWORD: gofind
       POSTGRES_DB: gofind
-    ports:
-      - "5434:5432"
     volumes:
       - gofind-db:/var/lib/postgresql/data
     healthcheck:
@@ -14,6 +12,23 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://gofind:gofind@db:5432/gofind
+      GOFIND_BOOTSTRAP: "1"
+      GOFIND_MIGRATIONS_DIR: /app/packages/db/src/migrations
+      GOFIND_SEED_FILE: /app/data/sample-listings.json
+    ports:
+      - "${GOFIND_PORT:-3000}:3000"
+    extra_hosts:
+      # Cho phép dùng model chạy trên máy host (vd Ollama): base URL http://host.docker.internal:11434/v1
+      - "host.docker.internal:host-gateway"
 
 volumes:
   gofind-db:

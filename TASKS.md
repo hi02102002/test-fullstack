@@ -90,7 +90,7 @@ Mỗi task dự kiến khoảng 15–40 phút, có tiêu chí "xong" kiểm tra 
 | 7.6    | Tab Settings (baseURL, model, key che, kiểm tra kết nối, xoá)  |
 | 7.7 ✂️ | Màn "Tin của tôi" cho owner                                    |
 
-## P8. Docker — 30' → P2 (làm sớm được ⚡)
+## P8. Docker — 30' → P2 ✅ (build sạch + smoke test + test trong container)
 
 | #   | Task                                                     | Xong khi                                     |
 | --- | -------------------------------------------------------- | -------------------------------------------- |
@@ -102,7 +102,7 @@ Mỗi task dự kiến khoảng 15–40 phút, có tiêu chí "xong" kiểm tra 
 
 | #   | Task                                                                                   |
 | --- | -------------------------------------------------------------------------------------- |
-| 9.1 | README (3 lệnh, cách nhập key, cách chạy test)                                         |
+| 9.1 | ✅ README (chạy bằng Docker, nhập key, công cụ giám khảo, chạy test) |
 | 9.2 | ✅ Chạy nhiệm vụ mẫu với model thật (chib/deepseek-v4.1-flash), export log → `docs/sample-run.json`, cập nhật Phụ lục B |
 | 9.3 | Grep repo, log và DB: không có key, không có SĐT đầy đủ                                |
 | 9.4 | Cập nhật mục "phần còn thiếu" trong DECISIONS                                          |
