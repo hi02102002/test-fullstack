@@ -358,6 +358,13 @@ export async function handleMessage(
 		},
 		sink: dbCallSink(db),
 	});
+	if (
+		nlu.intent === "smalltalk" &&
+		nlu.source === "fastpath" &&
+		nlu.steps.length === 0 &&
+		requiredMissing(ctx.brief).length === 0
+	)
+		nlu.steps = ["new_since_last", "rank:3"];
 	// "Căn thứ N" khi phiên này chưa hiển thị danh sách nào: tìm lại theo nhu cầu đang nhớ rồi chọn
 	// theo thứ tự đó (làm trước một bước, nói rõ giả định), thay vì bỏ qua câu hỏi.
 	const onlySelect =

@@ -97,6 +97,9 @@ const FAST_SELECT =
 const FAST_YES =
 	/^(ok|oke|okie|okay|đồng ý|được|chốt|ừ|uh|vâng|dạ|yes)\s*(nhé|nha|luôn|đi|ạ)?\s*[.!]*$/u;
 
+const FAST_GREET =
+	/^(hello|helo|hi|hey|alo|chào|chao|xin chào|chào bạn|chào em|chào ad|hi bạn|hello bạn)\s*(bạn|em|ad|shop|nhé|nha|ạ)?\s*[!.,?~]*$/u;
+
 const base = (p: Preparsed, over: Partial<NluResult>): NluResult => ({
 	intent: "other",
 	confidence: 1,
@@ -139,6 +142,8 @@ export function fastPath(
 		return base(p, { intent: "select", steps: [`select:${p.ordinal}`] });
 	if (FAST_YES.test(t) && hasPendingQuestion)
 		return base(p, { intent: "select", steps: [] });
+	// Câu chào: không cần model. Turn sẽ tự kiểm tra tin mới nếu đã nhớ nhu cầu (làm trước một bước).
+	if (FAST_GREET.test(t)) return base(p, { intent: "smalltalk", steps: [] });
 	return null;
 }
 

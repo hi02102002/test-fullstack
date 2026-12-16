@@ -70,6 +70,29 @@ const LABEL: Record<BriefKey, string> = {
 	viewing_time: "giờ xem",
 };
 
+/** Nhu cầu viết thành câu: "căn 2 phòng ngủ ở Bình Thạnh, tối đa 12 triệu, nuôi được mèo". */
+function briefSentence(rc: RunCtx): string {
+	const b = rc.brief;
+	const head = b.bedrooms.value ? `căn ${b.bedrooms.value} phòng ngủ` : "căn";
+	const parts = [
+		head + (b.areas.value?.length ? ` ở ${b.areas.value.join(" hoặc ")}` : ""),
+	];
+	if (b.budget_min.value && b.budget_max.value)
+		parts.push(
+			`từ ${formatVnd(b.budget_min.value)} tới ${formatVnd(b.budget_max.value)}`,
+		);
+	else if (b.budget_max.value)
+		parts.push(`tối đa ${formatVnd(b.budget_max.value)}`);
+	if (b.pets.value?.length)
+		parts.push(`nuôi được ${formatBriefValue("pets", b.pets.value)}`);
+	if (b.size_min.value) parts.push(`từ ${b.size_min.value} m²`);
+	const anchor = b.anchor_place.value
+		? rc.places.find((p) => p.id === b.anchor_place.value)?.name
+		: null;
+	if (anchor) parts.push(`gần ${anchor}`);
+	return parts.join(", ");
+}
+
 function briefLine(rc: RunCtx): string {
 	const parts: string[] = [];
 	for (const k of [
@@ -190,6 +213,33 @@ function question(rc: RunCtx): Question | null {
 					}
 				: null,
 	};
+	// Sau câu chào đã nhớ đủ nhu cầu: đưa vài lối đi tiếp bằng nút bấm (không đi qua model).
+	if (
+		rc.nlu.intent === "smalltalk" &&
+		rc.nlu.source === "fastpath" &&
+		!rc.nlu.unknownAreas.length &&
+		!rc.brief.pending_conflict &&
+		requiredMissing(rc.brief).length === 0
+	) {
+		return {
+			type: "unclear_intent",
+			question: "Bạn muốn mình làm gì tiếp?",
+			quick_replies: [
+				{
+					label: "Xem lại 3 căn tốt nhất",
+					action: { type: "set_intent", intent: "search" },
+				},
+				{
+					label: "So sánh các căn",
+					action: { type: "set_intent", intent: "compare" },
+				},
+				{
+					label: "Đặt lịch xem căn tốt nhất",
+					action: { type: "set_intent", intent: "book" },
+				},
+			],
+		};
+	}
 	// Khu vực chưa có tin: hỏi chọn khu vực đang có tin (lựa chọn lấy từ dữ liệu thật). Mâu thuẫn vẫn hỏi trước.
 	if (rc.nlu.unknownAreas.length && !rc.brief.pending_conflict) {
 		const areas = [...new Set(active.map((l) => l.area))];
@@ -335,10 +385,15 @@ export function compose(rc: RunCtx): TurnReply {
 	if (s && (ran("search") || ran("new_since_last"))) {
 		const crit = briefLine(rc);
 		if (s.source === "new") {
+			const fillers = rc.out.rank?.top.filter((x) => x.pet_unknown).length ?? 0;
+			const greet =
+				rc.nlu.intent === "smalltalk" && rc.nlu.source === "fastpath"
+					? `Chào bạn! Mình vẫn nhớ bạn đang tìm ${briefSentence(rc)}. `
+					: "";
 			lines.push(
 				s.count === 0
-					? `Chưa có căn mới nào khớp nhu cầu của bạn (${crit || "chưa có tiêu chí"}) kể từ lần xem trước.`
-					: `Có ${s.count} căn mới khớp nhu cầu (${crit}):`,
+					? `${greet}Từ lần xem trước tới giờ chưa có căn mới nào khớp nhu cầu${greet ? "" : ` (${crit || "chưa có tiêu chí"})`}.`
+					: `${greet}${greet ? "Từ lần trước có" : "Có"} ${s.count} căn mới khớp nhu cầu${greet ? "" : ` (${crit})`}${fillers ? `, thêm ${fillers} căn chưa rõ có cho nuôi thú không` : ""}:`,
 			);
 		} else if (rc.replan === "no_results") {
 			lines.push(`Không có căn nào khớp đủ tiêu chí (${crit}).`);
@@ -436,8 +491,8 @@ export function compose(rc: RunCtx): TurnReply {
 	if (!lines.length) {
 		lines.push(
 			requiredMissing(rc.brief).length
-				? "Chào bạn! Mình giúp bạn tìm nhà thuê, so sánh và đặt lịch xem."
-				: `Mình đang nhớ nhu cầu của bạn: ${briefLine(rc)}. Bạn muốn mình tìm, so sánh hay đặt lịch xem căn nào?`,
+				? "Chào bạn! Mình giúp bạn tìm nhà thuê: tìm và so sánh các căn hợp nhu cầu, xem lịch trống và soạn sẵn tin nhắn cho chủ nhà."
+				: `Mình vẫn nhớ bạn đang tìm ${briefSentence(rc)}.`,
 		);
 	}
 

@@ -7,6 +7,9 @@ services:
       POSTGRES_DB: gofind
     volumes:
       - gofind-db:/var/lib/postgresql/data
+    ports:
+      # Chỉ mở trên máy này (127.0.0.1) để chạy test/dev; đổi cổng: GOFIND_DB_PORT=5544
+      - "127.0.0.1:${GOFIND_DB_PORT:-5434}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U gofind -d gofind"]
       interval: 2s

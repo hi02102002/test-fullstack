@@ -13,7 +13,7 @@ docker compose up --build
 
 Mở <http://localhost:3000>. Lần chạy đầu mất vài phút để build image. Khi khởi động, server tự tạo bảng và nạp 24 tin mẫu nếu cơ sở dữ liệu còn trống.
 
-Nếu cổng 3000 đang bận: `GOFIND_PORT=3100 docker compose up --build`, rồi mở <http://localhost:3100>.
+Nếu cổng 3000 đang bận: `GOFIND_PORT=3100 docker compose up --build`, rồi mở <http://localhost:3100>. Postgres chỉ mở trên `127.0.0.1:5434`; nếu cổng này bận: `GOFIND_DB_PORT=5544`.
 
 Dừng: `docker compose down`. Xoá cả dữ liệu: `docker compose down -v`.
 
@@ -69,7 +69,7 @@ Cần Node 24 và pnpm (`corepack enable`).
 
 ```bash
 pnpm install
-docker compose -f docker-compose.yml -f compose.dev.yml up -d db      # Postgres ở cổng 5434
+docker compose up -d db                                              # Postgres ở 127.0.0.1:5434
 docker exec -it $(docker compose ps -q db) psql -U gofind -c "create database gofind_test" -c "create database gofind_test_agent"
 for db in gofind gofind_test gofind_test_agent; do (cd packages/db && DATABASE_URL=postgresql://gofind:gofind@localhost:5434/$db npx drizzle-kit push --force); done
 DATABASE_URL=postgresql://gofind:gofind@localhost:5434/gofind pnpm dev:web   # http://localhost:3001

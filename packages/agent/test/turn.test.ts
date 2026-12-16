@@ -279,6 +279,39 @@ describe("sample task (mock mode, no key)", () => {
 		expect([a.turn, b.turn, c.turn]).toEqual([1, 2, 1]);
 	});
 
+	it("'hello' with a remembered brief: 0 tokens, greets, checks new listings, offers next steps", async () => {
+		await handleMessage(
+			db,
+			"tìm căn 2 phòng ngủ ở Bình Thạnh tối đa 12 triệu nuôi mèo",
+		);
+		await newSession(db);
+		const before = (await calls()).length;
+		const r = await handleMessage(db, "hello");
+		expect(r.nlu_source).toBe("fastpath");
+		expect((await calls()).length).toBe(before);
+		expect(r.text).toMatch(
+			/^Chào bạn! Mình vẫn nhớ bạn đang tìm căn 2 phòng ngủ ở Bình Thạnh, tối đa 12 triệu, nuôi được mèo\./,
+		);
+		expect(r.text.split("\n")[0]).not.toContain("·");
+		expect(r.question?.quick_replies.map((q) => q.action.type)).toEqual([
+			"set_intent",
+			"set_intent",
+			"set_intent",
+		]);
+		// Số căn nói trong câu phải khớp số căn hiển thị.
+		const said =
+			Number(/có (\d+) căn mới/.exec(r.text)?.[1] ?? 0) +
+			Number(/thêm (\d+) căn chưa rõ/.exec(r.text)?.[1] ?? 0);
+		expect(said).toBe(r.listings.length);
+	});
+
+	it("'hi' with nothing remembered greets and asks for the area", async () => {
+		const r = await handleMessage(db, "hi");
+		expect(r.nlu_source).toBe("fastpath");
+		expect(r.text).toContain("Chào bạn!");
+		expect(r.question?.key).toBe("areas");
+	});
+
 	it("guest cannot get a confirmation card", async () => {
 		await setSettings(db, { role: "guest" });
 		await newSession(db);
