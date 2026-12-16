@@ -31,6 +31,8 @@ export type Preparsed = {
 	unknownPlace: string | null;
 	correction: boolean;
 	cues: Cue[];
+	/** Dấu hiệu đoán ("tới/gần X", "xem … thứ 7"): chỉ dùng ở mock/fallback, không bù vào kết quả của model. */
+	guesses: Cue[];
 	rankN: number | null;
 	/** Quận/khu vực user nhắc mà dữ liệu chưa có tin nào (vd "quận 10"): nói rõ, không đổi Brief. */
 	unknownAreas: string[];
@@ -83,7 +85,7 @@ const CUES: [Cue, RegExp][] = [
 	["compare", /(so sánh|đối chiếu|khác nhau)/u],
 	[
 		"distance",
-		/(quãng đường|khoảng cách|bao xa|mất bao lâu|cách .{1,30} bao|tới|đến|gần)\s/u,
+		/(quãng đường|khoảng cách|bao xa|mất bao lâu|cách .{1,30} bao)\s/u,
 	],
 	["book", /(đặt lịch|hẹn xem|xem nhà|đi xem|lịch xem|book)/u],
 	["draft", /(soạn|viết|nháp|tin nhắn|nhắn cho|nhắn tin)/u],
@@ -246,13 +248,17 @@ export function preparse(
 	}
 
 	const cues = CUES.filter(([, re]) => re.test(t)).map(([c]) => c);
+	const guesses: Cue[] = [];
+	// "xem căn … vào thứ 7": có "xem" kèm ngày xem cụ thể thì đoán là muốn đặt lịch.
 	if (
 		dt?.date &&
 		!moveIn &&
 		!cues.includes("book") &&
 		/(?<![\p{L}])(xem|coi)(?![\p{L}])/u.test(t)
 	)
-		cues.push("book");
+		guesses.push("book");
+	if (!cues.includes("distance") && /(tới|đến|gần)\s/u.test(t))
+		guesses.push("distance");
 	return {
 		patches,
 		assumptions,
@@ -262,6 +268,7 @@ export function preparse(
 		unknownPlace,
 		correction,
 		cues,
+		guesses,
 		rankN: rankNOf(t),
 		unknownAreas: unknownAreasOf(t, ctx),
 		wantsToBuy: /(?<![\p{L}])mua(?![\p{L}])/u.test(t) && !/thuê/u.test(t),

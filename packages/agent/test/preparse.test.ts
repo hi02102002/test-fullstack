@@ -100,17 +100,17 @@ describe("preparse", () => {
 		expect(val(preparse("đi 10p là tới", ctx), "bedrooms")).toBeUndefined();
 	});
 
-	it("'xem căn … vào thứ 7' is a viewing request; 'xem căn' without a date is not", () => {
+	it("'xem căn … vào thứ 7' is guessed as a viewing request (mock only); 'xem căn' without a date is not", () => {
 		const p = preparse("tôi muốn xem căn ở văn thánh vào thứ 7", ctx);
 		expect(val(p, "viewing_date")).toBe("2026-12-19");
-		expect(p.cues).toContain("book");
+		expect(p.guesses).toContain("book");
+		expect(p.cues).not.toContain("book");
 		expect(p.assumptions.join(" ")).toContain("19/12/2026");
-		expect(
-			preparse("tôi muốn xem căn 2p ở phan xích long", ctx).cues,
-		).not.toContain("book");
-		expect(
-			preparse("dọn vào thứ 7 tuần sau, xem giúp căn nào hợp", ctx).cues,
-		).not.toContain("book");
+		const g = (t: string) => preparse(t, ctx).guesses;
+		expect(g("tôi muốn xem căn 2p ở phan xích long")).not.toContain("book");
+		expect(g("dọn vào thứ 7 tuần sau, xem giúp căn nào hợp")).not.toContain(
+			"book",
+		);
 	});
 
 	it("ordinals and move-in dates", () => {

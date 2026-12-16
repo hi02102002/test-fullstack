@@ -137,7 +137,7 @@ async function execute(
 			nlu.source === "fastpath"
 				? "đường nhanh bằng regex, 0 token"
 				: nlu.source === "model"
-					? "model"
+					? modelNote(nlu)
 					: "regex (mock/fallback)";
 	}
 
@@ -550,3 +550,9 @@ export async function history(db: Database) {
 }
 
 export type { BriefKey };
+
+function modelNote(nlu: NluResult): string {
+	const fromModel = nlu.modelSteps ?? [];
+	const added = nlu.steps.filter((s) => !fromModel.includes(s));
+	return `model: ${fromModel.join(", ") || "(không có bước)"}${added.length ? ` · code thêm: ${added.join(", ")}` : ""}`;
+}

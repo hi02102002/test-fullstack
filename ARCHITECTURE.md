@@ -664,7 +664,7 @@ Giả sử đồng hồ giả lập là thứ 4, 2026-12-16 10:00 +07:00. Plan k
 
 ## Phụ lục B: Nhật ký token mẫu (chạy thật)
 
-File đầy đủ: [docs/sample-run.json](docs/sample-run.json). Xuất bằng nút "Xuất nhật ký JSON", đúng định dạng đề (có thêm trường, không bớt). Model `chib/deepseek-v4.1-flash` qua endpoint tương thích OpenAI, đồng hồ giả lập thứ 4 16/12/2026 10:00, bộ dữ liệu mẫu 24 tin.
+File đầy đủ: [docs/sample-run.json](docs/sample-run.json). Xuất bằng nút "Xuất nhật ký JSON", đúng định dạng đề (có thêm trường, không bớt). Model `chib/deepseek-v4.1-flash` qua endpoint tương thích OpenAI, đồng hồ giả lập thứ 4 16/12/2026 10:00, bộ dữ liệu mẫu 24 tin. Nhật ký này ghi trước khi thêm ví dụ mẫu vào prompt NLU (D43): sau thay đổi đó, T1 đo lại là 2.229 token (input NLU +~296 token/lần, phần lớn được cache).
 
 | task | Câu của người dùng                                                                      | Lần gọi model            | Token (vào / ra / cached)       | Kết quả                                                                                                                  |
 | ---- | --------------------------------------------------------------------------------------- | ------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
