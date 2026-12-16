@@ -284,6 +284,21 @@ describe("sample task (mock mode, no key)", () => {
 		expect(ty.listings.map((l) => l.id)).toEqual(["L101"]);
 	});
 
+	it("the 200-listing file runs the sample task without leaking phones or committing", async () => {
+		const big = JSON.parse(
+			readFileSync(
+				new URL("../../../data/listings-200.json", import.meta.url),
+				"utf8",
+			),
+		);
+		await loadData(db, big, "replace");
+		const r = await toCard(await handleMessage(db, SAMPLE));
+		expect(r.listings.length).toBeGreaterThan(0);
+		expect(r.card?.params.slot).toBeTruthy();
+		expect(deepContainsPhone(r)).toBe(false);
+		expect(await bookings()).toHaveLength(0);
+	});
+
 	it("street names in titles/addresses work as a location keyword", async () => {
 		await handleMessage(db, "tìm căn ở Phú Nhuận tối đa 12 triệu nuôi mèo");
 		const r = await handleMessage(db, "tôi muốn xem căn 2p ở phan xích long");

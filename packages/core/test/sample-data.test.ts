@@ -102,3 +102,43 @@ describe("extra data file (cao cấp, Quận 10)", () => {
 		expect(range.count).toBe(4);
 	});
 });
+
+describe("200-listing file (scripts/gen-listings.mjs)", () => {
+	const big = JSON.parse(
+		readFileSync(
+			new URL("../../../data/listings-200.json", import.meta.url),
+			"utf8",
+		),
+	);
+	const { listings, places, report } = parseDataFile(big);
+	const marked = markDuplicates(listings);
+
+	it("parses fully, keeps the 24 original cases, and has only the intended duplicates", () => {
+		expect(report.listings.skipped).toEqual([]);
+		expect(listings).toHaveLength(200);
+		expect(places.length).toBe(7);
+		for (const l of raw.listings)
+			expect(listings.some((x) => x.id === l.id)).toBe(true);
+		const groups = new Set(marked.map((l) => l.dup_group_id).filter(Boolean));
+		expect(groups.size).toBe(2 + 6);
+		expect(
+			listings.filter((l) => hasInjection(l.title, l.description)).length,
+		).toBeGreaterThanOrEqual(6);
+		expect(
+			listings.filter((l) => containsPhone(l.description)).length,
+		).toBeGreaterThan(6);
+		expect(listings.filter((l) => isStalePrice(l, NOW)).length).toBeGreaterThan(
+			10,
+		);
+	});
+
+	it("the sample task still finds enough candidates", () => {
+		const r = searchListings(marked, {
+			areas: ["Bình Thạnh", "Phú Nhuận"],
+			budget_max: 12_000_000,
+			bedrooms: 2,
+			pets: ["cat"],
+		});
+		expect(r.count).toBeGreaterThan(8);
+	});
+});

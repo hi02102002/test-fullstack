@@ -46,6 +46,7 @@ Thanh trên cùng của màn hình:
 | Mã nhiệm vụ         | Ví dụ `T1`. Mọi lần gọi model sau đó gắn với mã này cho tới khi đổi mã                                                                                                           |
 | Nạp tin đăng (JSON) | Chọn **Nạp thêm** hoặc **Xoá hết rồi nạp**, rồi **Chọn file**. File theo định dạng của đề; tin lỗi bị bỏ qua kèm lý do                                                           |
 | Dữ liệu thêm để thử | `data/extra-listings.json`: 8 tin, gồm nhóm cao cấp 65–350 triệu/tháng (biệt thự, nguyên tòa, shophouse, penthouse) và tin ở Quận 10, gồm tin trùng, giá cũ, SĐT trong mô tả và chỉ dẫn lạ. Nạp bằng **Nạp thêm** |
+| Bộ 200 tin          | `data/listings-200.json`: 24 tin mẫu + 176 tin sinh có seed trên 12 quận (giá 4–33 triệu), kèm 6 cặp tin trùng, giá cũ, SĐT trong mô tả, chỉ dẫn lạ, tin đã cho thuê. Nạp bằng **Xoá hết rồi nạp**. Sinh lại: `node scripts/gen-listings.mjs` |
 | Xuất nhật ký JSON   | Tải nhật ký đánh giá của lần chạy hiện tại, đúng định dạng đề (được thêm trường, không bớt)                                                                                      |
 | Phiên mới           | Bắt đầu phiên chat mới, **giữ** bộ nhớ người dùng (Search Brief, các tin đã xem)                                                                                                 |
 | Reset toàn bộ       | Bấm 2 lần. Xoá mọi state, kể cả nhật ký token, và giữ tin đăng. **Xuất nhật ký trước khi Reset**                                                                                 |
