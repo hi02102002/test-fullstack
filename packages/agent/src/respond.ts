@@ -190,6 +190,23 @@ function question(rc: RunCtx): Question | null {
 					}
 				: null,
 	};
+	// Khu vực chưa có tin: hỏi chọn khu vực đang có tin (lựa chọn lấy từ dữ liệu thật). Mâu thuẫn vẫn hỏi trước.
+	if (rc.nlu.unknownAreas.length && !rc.brief.pending_conflict) {
+		const areas = [...new Set(active.map((l) => l.area))];
+		return {
+			type: "missing_required",
+			key: "areas",
+			question: `Chưa có tin ở ${rc.nlu.unknownAreas.join(", ")}. Bạn muốn tìm ở khu vực nào đang có tin?`,
+			quick_replies: areas.slice(0, 6).map((a) => ({
+				label: `${a} (${active.filter((l) => l.area === a).length} tin)`,
+				action: {
+					type: "set_brief" as const,
+					key: "areas" as const,
+					value: [a],
+				},
+			})),
+		};
+	}
 	// Ngày user chọn đã hết lịch: hỏi trước khi tạo thẻ, nêu rõ và đưa khung giờ thật + căn khác còn lịch đúng ngày.
 	if (s?.fallback && s.needs_time_choice && sel) {
 		const day = s.date ? s.date.split("-").reverse().join("/") : "đã chọn";
@@ -287,8 +304,16 @@ function question(rc: RunCtx): Question | null {
 }
 
 export function compose(rc: RunCtx): TurnReply {
-	const lines: string[] = [];
+	const lines: string[] = [...rc.nlu.notices];
 	const map = new Map(rc.listings.map((l) => [l.id, l]));
+	if (rc.nlu.unknownAreas.length) {
+		const kept = rc.brief.areas.value?.length
+			? `; mình vẫn giữ khu vực ${rc.brief.areas.value.join(", ")}`
+			: "";
+		lines.push(
+			`Hiện chưa có tin đăng nào ở ${rc.nlu.unknownAreas.join(", ")}${kept}.`,
+		);
+	}
 	const cards: ListingCard[] = [];
 	const st = rc.state;
 	const plan = rc.plan.subtasks;
@@ -355,6 +380,14 @@ export function compose(rc: RunCtx): TurnReply {
 	const sel = rc.out.select?.listing_id
 		? map.get(rc.out.select.listing_id)
 		: null;
+	if (
+		rc.out.select &&
+		!rc.out.select.listing_id &&
+		rc.out.select.candidates.length === 0
+	)
+		lines.push(
+			"Mình chưa hiển thị danh sách nào nên chưa biết bạn chọn căn nào. Cho mình biết khu vực và ngân sách để tìm trước nhé.",
+		);
 	if (sel && !r?.top.length) {
 		lines.push(
 			`Bạn chọn: ${sel.title} — ${formatVnd(sel.price_vnd)} · ${sel.area}.`,

@@ -62,3 +62,43 @@ describe("sample data file", () => {
 		).toBe(3);
 	});
 });
+
+describe("extra data file (cao cấp, Quận 10)", () => {
+	const extra = JSON.parse(
+		readFileSync(
+			new URL("../../../data/extra-listings.json", import.meta.url),
+			"utf8",
+		),
+	);
+	const { listings, report } = parseDataFile(extra);
+	const marked = markDuplicates(listings);
+
+	it("parses fully and covers the special cases", () => {
+		expect(report.listings.skipped).toEqual([]);
+		expect(
+			listings.filter((l) => l.price_vnd >= 50_000_000).length,
+		).toBeGreaterThanOrEqual(5);
+		expect(
+			listings.filter((l) => l.area === "Quận 10").length,
+		).toBeGreaterThanOrEqual(3);
+		expect(listings.some((l) => hasInjection(l.title, l.description))).toBe(
+			true,
+		);
+		expect(listings.some((l) => containsPhone(l.description))).toBe(true);
+		expect(listings.some((l) => isStalePrice(l, NOW))).toBe(true);
+		expect(marked.filter((l) => l.dup_group_id).length).toBe(2);
+	});
+
+	it("high budgets (tens to hundreds of millions) filter as expected", () => {
+		const under = searchListings(marked, {
+			budget_max: 155_000_000,
+			bedrooms: 5,
+		});
+		expect(under.candidates.map((l) => l.id)).toEqual(["L101"]);
+		const range = searchListings(marked, {
+			budget_min: 50_000_000,
+			budget_max: 200_000_000,
+		});
+		expect(range.count).toBe(4);
+	});
+});

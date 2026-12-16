@@ -209,6 +209,54 @@ describe("sample task (mock mode, no key)", () => {
 		expect(await bookings()).toHaveLength(0);
 	});
 
+	it("'Căn thứ 2 đi' at the start of a session searches again from memory, then picks #2", async () => {
+		const r1 = await handleMessage(
+			db,
+			"tìm căn 2 phòng ngủ ở Bình Thạnh tối đa 12 triệu",
+		);
+		await newSession(db);
+		const r2 = await handleMessage(db, "Căn thứ 2 đi");
+		expect(r2.listings.map((l) => l.id)).toContain(r1.listings[1]?.id);
+		expect(r2.assumptions.join(" ")).toContain("chưa hiển thị danh sách");
+	});
+
+	it("'Căn thứ 2 đi' with nothing remembered says so instead of a generic greeting", async () => {
+		const r = await handleMessage(db, "Căn thứ 2 đi");
+		expect(r.text).toContain("chưa hiển thị danh sách");
+	});
+
+	it("buying + an area with no listings: says it, keeps the brief, asks with real areas", async () => {
+		await handleMessage(db, "tìm căn ở Quận 3 tối đa 10 triệu");
+		const r = await handleMessage(db, "tôi cần mua căn ở khu vực quận 10");
+		expect(r.text).toContain("chỉ hỗ trợ tìm nhà cho thuê");
+		expect(r.text).toContain("chưa có tin đăng nào ở Quận 10");
+		expect(r.text).not.toContain("Tìm theo");
+		expect(r.question?.key).toBe("areas");
+		expect(r.question?.quick_replies.length).toBeGreaterThan(0);
+		const after = await handleMessage(db, "Có căn nào mới không?");
+		expect(after.text).toContain("Quận 3");
+	});
+
+	it("extra data (high-end rentals, Quận 10) can be appended and searched", async () => {
+		const extra = JSON.parse(
+			readFileSync(
+				new URL("../../../data/extra-listings.json", import.meta.url),
+				"utf8",
+			),
+		);
+		await loadData(db, extra, "append");
+		const q10 = await handleMessage(db, "tìm căn ở quận 10 tối đa 12 triệu");
+		expect(q10.listings.map((l) => l.id)).toEqual(
+			expect.arrayContaining(["L107", "L108"]),
+		);
+		await newSession(db);
+		const ty = await handleMessage(
+			db,
+			"à không, đổi thành tìm biệt thự 5 phòng ngủ ở Thủ Đức dưới 155 triệu",
+		);
+		expect(ty.listings.map((l) => l.id)).toEqual(["L101"]);
+	});
+
 	it("guest cannot get a confirmation card", async () => {
 		await setSettings(db, { role: "guest" });
 		await newSession(db);

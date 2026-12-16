@@ -71,6 +71,10 @@ export type NluResult = {
 	vague: Preparsed["vague"];
 	ordinal: Preparsed["ordinal"];
 	unknownPlaces: string[];
+	/** Khu vực user nhắc mà dữ liệu chưa có tin: nói rõ, giữ Brief, hỏi khu vực khác. */
+	unknownAreas: string[];
+	/** Thông báo phạm vi (vd: chỉ hỗ trợ thuê). */
+	notices: string[];
 	source: "fastpath" | "model" | "regex";
 	tokens: number;
 	mode: "live" | "mock";
@@ -100,11 +104,20 @@ const base = (p: Preparsed, over: Partial<NluResult>): NluResult => ({
 	vague: p.vague,
 	ordinal: p.ordinal,
 	unknownPlaces: p.unknownPlace ? [p.unknownPlace] : [],
+	unknownAreas: p.unknownAreas,
+	notices: noticesOf(p),
 	source: "fastpath",
 	tokens: 0,
 	mode: "mock",
 	...over,
 });
+
+export const BUY_NOTICE =
+	"GoFind hiện chỉ hỗ trợ tìm nhà cho thuê, chưa hỗ trợ mua bán. Mình vẫn tìm căn cho thuê theo nhu cầu của bạn.";
+
+function noticesOf(p: Preparsed): string[] {
+	return p.wantsToBuy ? [BUY_NOTICE] : [];
+}
 
 /** Câu ngắn khớp TOÀN CÂU theo mẫu đóng → xử lý bằng code, 0 token. */
 export function fastPath(
@@ -175,6 +188,7 @@ function normalizeModelPatch(
 	ctx: { now: Date; areas: string[]; places: Place[] },
 	unknownPlaces: string[],
 	assumptions: string[],
+	unknownAreas: string[] = [],
 ): BriefPatch | null {
 	const raw = item.raw;
 	const said = (key: BriefKey, value: unknown) =>
@@ -188,7 +202,7 @@ function normalizeModelPatch(
 	switch (item.k) {
 		case "areas": {
 			const a = findAreas(raw, ctx.areas);
-			if (!a.length) assumptions.push(`Chưa có tin nào ở khu vực "${raw}"`);
+			if (!a.length) unknownAreas.push(raw.replace(/^khu vực\s+/iu, ""));
 			return a.length ? said("areas", a) : null;
 		}
 		case "budget_max":
@@ -274,11 +288,14 @@ export async function understand(input: NluInput): Promise<NluResult> {
 	const fallback = regexNlu(p);
 	const out = res.data ?? { ...fallback, patch: [], refs: [] };
 	const unknownPlaces = p.unknownPlace ? [p.unknownPlace] : [];
+	const unknownAreas = [...p.unknownAreas];
 	const assumptions = [...p.assumptions];
 	const codeKeys = new Set(p.patches.map((x) => x.key));
 	const modelPatches = out.patch
 		.filter((x) => !codeKeys.has(x.k))
-		.map((x) => normalizeModelPatch(x, input, unknownPlaces, assumptions))
+		.map((x) =>
+			normalizeModelPatch(x, input, unknownPlaces, assumptions, unknownAreas),
+		)
 		.filter((x): x is BriefPatch => x !== null);
 
 	// Model có thể bỏ sót bước mà code thấy rõ (vd có tiêu chí mới nhưng không có "search").
@@ -310,16 +327,35 @@ export async function understand(input: NluInput): Promise<NluResult> {
 		if (!steps.some((s) => s.startsWith("rank"))) steps.push("rank:3");
 	}
 
+	// Có tìm kiếm thì luôn xếp hạng để hiện kết quả (model có lúc chỉ trả "search").
+	if (
+		steps.some((x) => x === "search" || x === "new_since_last") &&
+		!steps.some((x) => x.startsWith("rank"))
+	)
+		steps.push("rank:3");
+	// User chỉ nhắc một khu vực chưa có tin: không tìm theo khu vực cũ như thể đang trả lời, mà hỏi lại.
+	const knownAreaPatch = [...p.patches, ...modelPatches].some(
+		(x) => x.key === "areas",
+	);
+	const finalSteps =
+		unknownAreas.length && !knownAreaPatch
+			? steps.filter(
+					(x) => !/^(search|rank|compare|distance|new_since_last)(:|$)/.test(x),
+				)
+			: steps;
+
 	return {
 		intent: out.intent,
 		confidence: res.data ? out.conf : fallback.conf,
 		patches: [...p.patches, ...modelPatches],
 		refs: out.refs,
-		steps,
+		steps: finalSteps,
 		assumptions,
 		vague: p.vague,
 		ordinal: p.ordinal,
 		unknownPlaces,
+		unknownAreas: [...new Set(unknownAreas)],
+		notices: noticesOf(p),
 		source: res.mode === "mock" || !res.data ? "regex" : "model",
 		tokens: res.tokens,
 		mode: res.mode,

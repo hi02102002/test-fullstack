@@ -32,6 +32,10 @@ export type Preparsed = {
 	correction: boolean;
 	cues: Cue[];
 	rankN: number | null;
+	/** Quận/khu vực user nhắc mà dữ liệu chưa có tin nào (vd "quận 10"): nói rõ, không đổi Brief. */
+	unknownAreas: string[];
+	/** User muốn mua (GoFind chỉ hỗ trợ thuê). */
+	wantsToBuy: boolean;
 };
 
 export type Cue =
@@ -246,7 +250,26 @@ export function preparse(
 		correction,
 		cues,
 		rankN: rankNOf(t),
+		unknownAreas: unknownAreasOf(t, ctx),
+		wantsToBuy: /(?<![\p{L}])mua(?![\p{L}])/u.test(t) && !/thuê/u.test(t),
 	};
+}
+
+/** "quận 10", "q.10" mà không có tin nào ở đó (và không phải tên một địa điểm mốc như "quận 1"). */
+function unknownAreasOf(
+	t: string,
+	ctx: { areas: string[]; places: Place[] },
+): string[] {
+	const out: string[] = [];
+	for (const m of t.matchAll(
+		/(?<![\p{L}\d])(?:quận|q\.?)\s*(\d{1,2})(?!\d)/gu,
+	)) {
+		const name = `Quận ${m[1]}`;
+		if (findAreas(name, ctx.areas).length) continue;
+		if (findPlace(name, ctx.places)) continue;
+		out.push(name);
+	}
+	return [...new Set(out)];
 }
 
 export function preparseSummary(p: Preparsed): string {

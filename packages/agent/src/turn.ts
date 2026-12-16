@@ -12,6 +12,7 @@ import {
 	maskPhonesInText,
 	type Plan,
 	type QuickAction,
+	requiredMissing,
 	resolveConflict,
 	type SearchBrief,
 	TASK_TOKEN_BUDGET,
@@ -342,6 +343,20 @@ export async function handleMessage(
 		},
 		sink: dbCallSink(db),
 	});
+	// "Căn thứ N" khi phiên này chưa hiển thị danh sách nào: tìm lại theo nhu cầu đang nhớ rồi chọn
+	// theo thứ tự đó (làm trước một bước, nói rõ giả định), thay vì bỏ qua câu hỏi.
+	const onlySelect =
+		nlu.steps.length > 0 && nlu.steps.every((s) => s.startsWith("select:"));
+	if (
+		onlySelect &&
+		ctx.session.state.last_shown_ids.length === 0 &&
+		requiredMissing(ctx.brief).length === 0
+	) {
+		nlu.steps = ["search", "rank:3", ...nlu.steps];
+		nlu.assumptions.push(
+			"Phiên này chưa hiển thị danh sách nào; mình tìm lại theo nhu cầu đang nhớ rồi chọn theo thứ tự của kết quả đó.",
+		);
+	}
 	const hasRank = nlu.steps.some((s) => s.startsWith("rank"));
 	return execute(db, ctx, nlu, {
 		planId,
@@ -443,6 +458,8 @@ export async function handleAction(
 		vague: [],
 		ordinal: null,
 		unknownPlaces: [],
+		unknownAreas: [],
+		notices: [],
 		source: "fastpath",
 		tokens: 0,
 		mode: "mock",

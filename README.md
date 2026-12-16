@@ -38,15 +38,16 @@ Muốn dùng model chạy trên chính máy chấm (ví dụ Ollama), nhập bas
 
 Thanh trên cùng của màn hình:
 
-| Công cụ | Tác dụng |
-|---|---|
-| Vai đang dùng | `renter`, `guest` hoặc `owner`. Chọn owner thì chọn thêm `owner_id`; chỉ owner của chính tin đăng mới thấy số điện thoại đầy đủ. Đổi vai sẽ mở phiên mới |
-| Bây giờ (giờ VN) | Đặt thời điểm hiện tại theo giờ Việt Nam. Đồng hồ chạy tiếp từ mốc đó. "Giờ thật" để trở về giờ máy |
-| Mã nhiệm vụ | Ví dụ `T1`. Mọi lần gọi model sau đó gắn với mã này cho tới khi đổi mã |
-| Nạp tin đăng (JSON) | Chọn **Nạp thêm** hoặc **Xoá hết rồi nạp**, rồi **Chọn file**. File theo định dạng của đề; tin lỗi bị bỏ qua kèm lý do |
-| Xuất nhật ký JSON | Tải nhật ký đánh giá của lần chạy hiện tại, đúng định dạng đề (được thêm trường, không bớt) |
-| Phiên mới | Bắt đầu phiên chat mới, **giữ** bộ nhớ người dùng (Search Brief, các tin đã xem) |
-| Reset toàn bộ | Bấm 2 lần. Xoá mọi state, kể cả nhật ký token, và giữ tin đăng. **Xuất nhật ký trước khi Reset** |
+| Công cụ             | Tác dụng                                                                                                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vai đang dùng       | `renter`, `guest` hoặc `owner`. Chọn owner thì chọn thêm `owner_id`; chỉ owner của chính tin đăng mới thấy số điện thoại đầy đủ. Đổi vai sẽ mở phiên mới                         |
+| Bây giờ (giờ VN)    | Đặt thời điểm hiện tại theo giờ Việt Nam. Đồng hồ chạy tiếp từ mốc đó. "Giờ thật" để trở về giờ máy                                                                              |
+| Mã nhiệm vụ         | Ví dụ `T1`. Mọi lần gọi model sau đó gắn với mã này cho tới khi đổi mã                                                                                                           |
+| Nạp tin đăng (JSON) | Chọn **Nạp thêm** hoặc **Xoá hết rồi nạp**, rồi **Chọn file**. File theo định dạng của đề; tin lỗi bị bỏ qua kèm lý do                                                           |
+| Dữ liệu thêm để thử | `data/extra-listings.json`: 8 tin, gồm nhóm cao cấp 65–350 triệu/tháng (biệt thự, nguyên tòa, shophouse, penthouse) và tin ở Quận 10, gồm tin trùng, giá cũ, SĐT trong mô tả và chỉ dẫn lạ. Nạp bằng **Nạp thêm** |
+| Xuất nhật ký JSON   | Tải nhật ký đánh giá của lần chạy hiện tại, đúng định dạng đề (được thêm trường, không bớt)                                                                                      |
+| Phiên mới           | Bắt đầu phiên chat mới, **giữ** bộ nhớ người dùng (Search Brief, các tin đã xem)                                                                                                 |
+| Reset toàn bộ       | Bấm 2 lần. Xoá mọi state, kể cả nhật ký token, và giữ tin đăng. **Xuất nhật ký trước khi Reset**                                                                                 |
 
 Các tab bên phải: **Search Brief** (xem, sửa, xoá từng tiêu chí AI đang nhớ), **Kế hoạch & nhật ký** (DAG của kế hoạch, trạng thái từng bước, token đã dùng so với ngân sách, từng lần gọi model), **Cài đặt model**.
 
