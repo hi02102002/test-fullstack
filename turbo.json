@@ -42,7 +42,8 @@
 		},
 		"test": {
 			"dependsOn": ["^build"],
-			"outputs": []
+			"outputs": [],
+			"cache": false
 		}
 	},
 	"globalEnv": [

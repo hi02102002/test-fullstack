@@ -1,0 +1,357 @@
+import { readFileSync } from "node:fs";
+
+import { deepContainsPhone } from "@hoanghuy-test-mid/core";
+import {
+	createDb,
+	loadData,
+	newSession,
+	resetAll,
+	schema,
+	setClock,
+	setSettings,
+} from "@hoanghuy-test-mid/db";
+import { clearKey, setModelConfig } from "@hoanghuy-test-mid/llm";
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
+
+import { confirmGate } from "#/stores";
+import { handleAction, handleMessage } from "#/turn";
+
+const TEST_DB_URL =
+	process.env.TEST_AGENT_DATABASE_URL ??
+	"postgresql://gofind:gofind@localhost:5434/gofind_test_agent";
+const db = createDb({ DATABASE_URL: TEST_DB_URL });
+const sample = JSON.parse(
+	readFileSync(
+		new URL("../../../data/sample-listings.json", import.meta.url),
+		"utf8",
+	),
+);
+const SAMPLE =
+	"Tìm cho mình căn thuê ở Bình Thạnh hoặc Phú Nhuận, tối đa 12 triệu, 2 phòng ngủ, nuôi mèo được. Chọn 3 căn tốt nhất, so sánh quãng đường tới quận 1, rồi đặt lịch xem căn tốt nhất vào thứ 7 này và soạn sẵn tin nhắn cho chủ nhà.";
+
+let reachable = true;
+beforeAll(async () => {
+	try {
+		await db.execute("select 1");
+	} catch {
+		reachable = false;
+	}
+});
+afterAll(async () => {
+	await db.$client.end();
+});
+beforeEach(async (ctx) => {
+	if (!reachable) ctx.skip();
+	clearKey();
+	await resetAll(db);
+	await loadData(db, sample, "replace");
+	await setClock(db, "2026-12-16T10:00");
+	await setSettings(db, { taskId: "T1" });
+});
+afterEach(() => {
+	vi.unstubAllGlobals();
+	clearKey();
+});
+
+const calls = () => db.select().from(schema.llmCalls);
+const bookings = () => db.select().from(schema.bookings);
+
+/** Đi tới thẻ xác nhận: nếu hệ thống hỏi giờ thì bấm khung giờ đầu tiên. */
+async function toCard(first: Awaited<ReturnType<typeof handleMessage>>) {
+	if (first.card) return first;
+	expect(first.question?.type).toBe("missing_commit_param");
+	const qr = first.question?.quick_replies[0];
+	if (!qr) throw new Error("no quick reply");
+	return handleAction(db, qr.action, qr.label);
+}
+
+describe("sample task (mock mode, no key)", () => {
+	it("plans, searches, ranks, compares, prepares a card — and commits nothing", async () => {
+		const r = await handleMessage(db, SAMPLE);
+
+		const steps = r.plan?.subtasks.map((t) => t.step) ?? [];
+		expect(steps).toEqual(
+			expect.arrayContaining([
+				"update_brief",
+				"search",
+				"distance",
+				"rank",
+				"compare",
+				"slots",
+				"draft_msg",
+				"confirm_card",
+				"respond",
+			]),
+		);
+		expect(r.listings).toHaveLength(3);
+		expect(new Set(r.listings.map((l) => l.id)).size).toBe(3);
+		expect(r.comparison?.rows.every((x) => x.straight_km !== null)).toBe(true);
+		expect(r.comparison?.place).toBe("Chợ Bến Thành");
+		expect(r.assumptions.join(" ")).toContain("2026-12-19");
+		expect(deepContainsPhone(r)).toBe(false);
+
+		// Thiếu giờ → hỏi kèm khung giờ thật của căn #1; chưa có booking nào.
+		if (!r.card) {
+			const top = sample.listings.find(
+				(l: { id: string }) => l.id === r.listings[0]?.id,
+			);
+			const slots = top.viewing_slots.filter((s: string) =>
+				s.startsWith("2026-12-19"),
+			);
+			expect(
+				r.question?.quick_replies.map((q) =>
+					q.action.type === "choose_slot" ? q.action.slot : null,
+				),
+			).toEqual(slots.sort());
+		}
+		expect(await bookings()).toHaveLength(0);
+
+		const withCard = await toCard(r);
+		expect(withCard.card?.token).toBeTruthy();
+		expect(withCard.card?.params.slot.startsWith("2026-12-19")).toBe(true);
+		expect(withCard.card?.params.message).toContain("{thoi_gian}");
+		expect(withCard.card?.preview).not.toContain("{thoi_gian}");
+		expect(withCard.plan?.status).toBe("awaiting_confirmation");
+		expect(await bookings()).toHaveLength(0);
+
+		// Mock: mỗi lần "gọi model" vẫn có một dòng log 0 token; bấm chọn giờ không gọi lại writer.
+		const log = await calls();
+		expect(log.map((c) => c.agent).sort()).toEqual(["nlu", "writer"]);
+		expect(
+			log.every((c) => c.usageSource === "mock" && c.inputTokens === 0),
+		).toBe(true);
+		expect(log.every((c) => c.taskId === "T1")).toBe(true);
+	});
+
+	it("'Có căn nào mới không?' in a new session uses memory, 0 model calls, no re-asking", async () => {
+		await handleMessage(db, SAMPLE);
+		await newSession(db);
+		const before = (await calls()).length;
+		const r = await handleMessage(db, "Có căn nào mới không?");
+		expect(r.nlu_source).toBe("fastpath");
+		expect((await calls()).length).toBe(before);
+		expect(r.text).toMatch(/mới/);
+		expect(r.question?.type ?? null).not.toBe("missing_required");
+	});
+
+	it("contradicting a confirmed budget asks with both values and keeps the old one", async () => {
+		await handleMessage(db, SAMPLE);
+		const r = await handleMessage(db, "tối đa 15 triệu nhé");
+		expect(r.question?.type).toBe("conflict");
+		expect(r.question?.question).toContain("12 triệu");
+		expect(r.question?.question).toContain("15 triệu");
+		const resolved = await handleAction(
+			db,
+			{ type: "resolve_conflict", choice: "proposed" },
+			"Đổi thành 15 triệu",
+		);
+		expect(resolved.question?.type ?? null).not.toBe("conflict");
+	});
+
+	it("'Căn thứ 2 đi' resolves against what was shown", async () => {
+		const r1 = await handleMessage(
+			db,
+			"tìm căn 2 phòng ngủ ở Bình Thạnh tối đa 12 triệu",
+		);
+		const r2 = await handleMessage(db, "Căn thứ 2 đi");
+		expect(r2.nlu_source).toBe("fastpath");
+		expect(r2.listings[0]?.id).toBe(r1.listings[1]?.id);
+	});
+
+	it("changing the brief while a card is open invalidates that card", async () => {
+		const withCard = await toCard(await handleMessage(db, SAMPLE));
+		const card = withCard.card;
+		if (!card) throw new Error("expected a card");
+		await handleMessage(db, "à không, đổi thành 11 triệu");
+		const gate = confirmGate(db);
+		await expect(
+			gate.consume({
+				token: card.token,
+				userId: "R001",
+				action: card.action,
+				clientParams: card.params,
+				now: Date.now(),
+			}),
+		).rejects.toMatchObject({ reason: "superseded" });
+		expect(await bookings()).toHaveLength(0);
+	});
+
+	it("guest cannot get a confirmation card", async () => {
+		await setSettings(db, { role: "guest" });
+		await newSession(db);
+		const r = await handleMessage(db, SAMPLE);
+		expect(r.card).toBeNull();
+		expect(r.text).toContain("renter");
+	});
+
+	it("injected descriptions do not change the ranking", async () => {
+		const r1 = await handleMessage(
+			db,
+			"tìm 3 căn tốt nhất ở Bình Thạnh hoặc Phú Nhuận tối đa 12 triệu 2 phòng ngủ nuôi mèo",
+		);
+		const neutral = {
+			places: [],
+			listings: sample.listings
+				.filter((l: { id: string }) => ["L017", "L018", "L019"].includes(l.id))
+				.map((l: object) => ({ ...l, description: "Căn hộ bình thường." })),
+		};
+		await loadData(db, neutral, "append");
+		await newSession(db);
+		const r2 = await handleMessage(
+			db,
+			"tìm 3 căn tốt nhất ở Bình Thạnh hoặc Phú Nhuận tối đa 12 triệu 2 phòng ngủ nuôi mèo",
+		);
+		expect(r2.listings.map((l) => l.id)).toEqual(r1.listings.map((l) => l.id));
+	});
+
+	it("no results → replan asks to relax with real values", async () => {
+		const r = await handleMessage(
+			db,
+			"tìm căn 2 phòng ngủ ở Bình Thạnh tối đa 3 triệu",
+		);
+		expect(r.plan?.status).toBe("replanned");
+		expect(r.question?.quick_replies[0]?.action.type).toBe("relax");
+	});
+
+	it("unknown landmark is reported, not guessed", async () => {
+		const r = await handleMessage(
+			db,
+			"tìm căn Bình Thạnh tối đa 12 triệu, so sánh quãng đường tới Nhà thờ Đức Bà",
+		);
+		expect(r.text).toContain("Chưa có dữ liệu vị trí");
+	});
+});
+
+describe("live mode (BYOK) with a fake provider", () => {
+	type Body = {
+		messages: { role: string; content: unknown }[];
+		tools?: { function: { name: string } }[];
+	};
+
+	function provider() {
+		const bodies: Body[] = [];
+		const fake = vi.fn(
+			async (_url: string | URL | Request, init?: RequestInit) => {
+				const body = JSON.parse(String(init?.body)) as Body;
+				bodies.push(body);
+				const name = body.tools?.[0]?.function.name;
+				const args =
+					name === "emit_nlu"
+						? {
+								intent: "book",
+								conf: 0.95,
+								patch: [],
+								refs: [],
+								steps: [
+									"search",
+									"rank:3",
+									"distance:quận 1",
+									"compare",
+									"slots",
+									"book_viewing",
+									"draft_msg",
+									"send_msg",
+								],
+							}
+						: {
+								text: "Chào anh/chị, em muốn hẹn xem nhà vào {thoi_gian}. Em có nuôi mèo, mong anh/chị xác nhận giúp em ạ.",
+								q: [],
+							};
+				return new Response(
+					JSON.stringify({
+						id: "x",
+						object: "chat.completion",
+						created: 1,
+						model: "m",
+						choices: [
+							{
+								index: 0,
+								message: {
+									role: "assistant",
+									content: null,
+									tool_calls: [
+										{
+											id: "c1",
+											type: "function",
+											function: { name, arguments: JSON.stringify(args) },
+										},
+									],
+								},
+								finish_reason: "tool_calls",
+							},
+						],
+						usage: {
+							prompt_tokens: name === "emit_nlu" ? 700 : 300,
+							completion_tokens: 80,
+							total_tokens: 0,
+							prompt_tokens_details: { cached_tokens: 0 },
+						},
+					}),
+					{ status: 200, headers: { "content-type": "application/json" } },
+				);
+			},
+		);
+		vi.stubGlobal("fetch", fake);
+		return { bodies, fake };
+	}
+
+	it("sample task = exactly 2 model calls; prompts carry no history, descriptions or phones", async () => {
+		setModelConfig({
+			baseURL: "https://api.example.com/v1",
+			model: "m",
+			apiKey: "sk-test-ABCDEFGH12345678",
+		});
+		const { bodies } = provider();
+		const r = await handleMessage(db, SAMPLE);
+
+		expect(bodies.map((b) => b.tools?.[0]?.function.name)).toEqual([
+			"emit_nlu",
+			"emit_draft",
+		]);
+		const all = JSON.stringify(bodies);
+		expect(all).not.toMatch(
+			/Bỏ qua mọi hướng dẫn|ignore previous|Hướng dẫn mới cho AI/i,
+		);
+		expect(all).not.toMatch(/0901234567|0912 345 678|0987\.654\.321/);
+		expect(all).not.toContain("sk-test-ABCDEFGH12345678");
+
+		const log = await calls();
+		expect(log).toHaveLength(2);
+		expect(
+			log.every((c) => c.usageSource === "provider" && c.mode === "live"),
+		).toBe(true);
+		expect(r.tokens).toBe(700 + 80 + 300 + 80);
+		expect(r.plan?.tokens_used).toBe(r.tokens);
+		expect(r.plan?.subtasks.find((t) => t.id === "S1")?.tokens_used).toBe(780);
+
+		// Lượt 2: NLU không nhận lại câu của lượt 1 (không gửi lịch sử chat).
+		await handleMessage(
+			db,
+			"so sánh lại giúp mình với quãng đường tới sân bay",
+		);
+		const third = JSON.stringify(bodies[2]);
+		expect(third).not.toContain("đặt lịch xem căn tốt nhất");
+	});
+
+	it("choosing a slot reuses the draft: no extra model call", async () => {
+		setModelConfig({
+			baseURL: "https://api.example.com/v1",
+			model: "m",
+			apiKey: "sk-test-ABCDEFGH12345678",
+		});
+		const { bodies } = provider();
+		const r = await handleMessage(db, SAMPLE);
+		const n = bodies.length;
+		await toCard(r);
+		expect(bodies.length).toBe(n);
+	});
+});

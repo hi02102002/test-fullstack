@@ -51,6 +51,12 @@ export type SessionStateValue = {
 	active_plan_id: string | null;
 	turn: number;
 	guest_brief: unknown | null;
+	/** Căn user đã chọn bằng tham chiếu / quick reply. */
+	selected_id?: string | null;
+	/** Bước của plan gần nhất, để chạy lại bằng code khi user bấm quick reply (không gọi lại NLU). */
+	last_steps?: string[];
+	/** Bản nháp gần nhất, dùng lại khi chỉ đổi giờ (tin nháp có placeholder {thoi_gian}). */
+	last_draft?: { listing_id: string; text: string; questions: string[]; degraded: boolean } | null;
 };
 
 export const sessionState = pgTable("session_state", {

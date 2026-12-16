@@ -46,7 +46,7 @@ Mỗi task dự kiến khoảng 15–40 phút, có tiêu chí "xong" kiểm tra 
 | 3.4 ⚡ | Mock provider (`usage_source: "mock"`, 0 token) | chạy được khi chưa có key |
 | 3.5 | Bọc lỗi và redact | test: thông báo lỗi không chứa key |
 
-## P4. Agent (`packages/agent`) — 1h30 → P1, P2, P3
+## P4. Agent (`packages/agent`) — 1h30 → P1, P2, P3 ✅ (23 test, gồm end-to-end mock + live với provider giả)
 
 | # | Task | Xong khi |
 |---|---|---|

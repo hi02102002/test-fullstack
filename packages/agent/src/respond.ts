@@ -1,0 +1,392 @@
+import {
+	type AmbiguityInput,
+	BRIEF_KEYS,
+	type BriefKey,
+	type Criterion,
+	detectAmbiguities,
+	formatBriefValue,
+	formatVnDateTime,
+	formatVnd,
+	isStalePrice,
+	type Listing,
+	pickQuestion,
+	type Question,
+	requiredMissing,
+} from "@hoanghuy-test-mid/core";
+
+import type { CompareRow, ConfirmCard, RunCtx } from "./run";
+import { fillTime } from "./run";
+
+// Ghép câu trả lời bằng template (không gọi model): kết quả + giả định + tối đa MỘT câu hỏi.
+
+export type ListingCard = {
+	id: string;
+	rank: number | null;
+	title: string;
+	area: string;
+	address_hint: string;
+	price_vnd: number;
+	price_label: string;
+	bedrooms: number;
+	size_m2: number;
+	pet_policy: string;
+	stale_price: boolean;
+	injection_flag: boolean;
+	pet_unknown: boolean;
+	score: number | null;
+	straight_km: number | null;
+	road_km_est: number | null;
+	owner_name: string;
+	phone: string;
+	description: string;
+	viewing_slots: string[];
+	duplicates: number;
+};
+
+export type TurnReply = {
+	text: string;
+	listings: ListingCard[];
+	comparison: {
+		rows: CompareRow[];
+		place: string | null;
+		formula: string;
+	} | null;
+	card: (ConfirmCard & { preview: string }) | null;
+	question: Question | null;
+	assumptions: string[];
+	notes: string[];
+};
+
+const LABEL: Record<BriefKey, string> = {
+	areas: "khu vực",
+	budget_min: "từ",
+	budget_max: "tối đa",
+	bedrooms: "phòng ngủ",
+	pets: "nuôi",
+	size_min: "diện tích từ",
+	anchor_place: "gần",
+	move_in_date: "dọn vào",
+	viewing_date: "ngày xem",
+	viewing_time: "giờ xem",
+};
+
+function briefLine(rc: RunCtx): string {
+	const parts: string[] = [];
+	for (const k of [
+		"areas",
+		"budget_min",
+		"budget_max",
+		"bedrooms",
+		"pets",
+		"size_min",
+	] as BriefKey[]) {
+		const c = rc.brief[k] as Criterion<unknown>;
+		if (c.value === null) continue;
+		const mark =
+			c.status === "inferred"
+				? " (suy ra)"
+				: c.status === "stale"
+					? " (đã lâu)"
+					: "";
+		parts.push(`${LABEL[k]} ${formatBriefValue(k, c.value)}${mark}`);
+	}
+	return parts.join(" · ");
+}
+
+function card(rc: RunCtx, l: Listing, rank: number | null): ListingCard {
+	const r = rc.out.rank?.top.find((x) => x.listing.id === l.id);
+	const d = rc.out.distance?.distances.find((x) => x.listing_id === l.id);
+	return {
+		id: l.id,
+		rank,
+		title: l.title,
+		area: l.area,
+		address_hint: l.address_hint,
+		price_vnd: l.price_vnd,
+		price_label: formatVnd(l.price_vnd),
+		bedrooms: l.bedrooms,
+		size_m2: l.size_m2,
+		pet_policy: l.pet_policy,
+		stale_price: isStalePrice(l, rc.now),
+		injection_flag: l.injection_flag ?? false,
+		pet_unknown: r?.pet_unknown ?? false,
+		score: r?.score ?? null,
+		straight_km: d?.straight_km ?? null,
+		road_km_est: d?.road_km_est ?? null,
+		owner_name: l.contact.name,
+		phone: l.contact.phone,
+		description: l.description,
+		viewing_slots: l.viewing_slots.filter((s) => new Date(s) > rc.now),
+		duplicates: l.dup_group_id
+			? rc.listings.filter((x) => x.dup_group_id === l.dup_group_id).length - 1
+			: 0,
+	};
+}
+
+function assumptionsOf(rc: RunCtx): string[] {
+	const a = [...rc.nlu.assumptions];
+	for (const k of BRIEF_KEYS) {
+		const c = rc.brief[k] as Criterion<unknown>;
+		if (c.value === null) continue;
+		if (c.status === "inferred")
+			a.push(
+				`${LABEL[k]}: ${formatBriefValue(k, c.value)} là mình suy ra, sửa được trong Search Brief`,
+			);
+		if (c.status === "stale")
+			a.push(
+				`${LABEL[k]}: ${formatBriefValue(k, c.value)} đã lâu chưa xác nhận lại, mình vẫn dùng tạm`,
+			);
+	}
+	if (rc.out.rank?.pet_unknown_used)
+		a.push(
+			"Không đủ căn chắc chắn cho nuôi thú; có thêm căn chưa rõ chính sách thú nuôi (đã soạn câu hỏi cho chủ nhà).",
+		);
+	if (rc.out.distance?.place)
+		a.push(
+			`Quãng đường tới ${rc.out.distance.place.name} là ước tính từ toạ độ (đường chim bay; đường đi ≈ ×1.3), không dùng bản đồ.`,
+		);
+	if (
+		rc.out.slots?.chosen &&
+		rc.out.card?.card?.inferred_fields.includes("slot")
+	)
+		a.push(
+			`Giờ xem ${formatVnDateTime(rc.out.slots.chosen)} là khung duy nhất còn trống; sửa được trên thẻ.`,
+		);
+	return [...new Set(a)];
+}
+
+function question(rc: RunCtx): Question | null {
+	const active = rc.listings.filter((l) => l.status === "active");
+	const s = rc.out.slots;
+	const sel = s ? rc.listings.find((l) => l.id === s.listing_id) : null;
+	const input: AmbiguityInput = {
+		brief: rc.brief,
+		data: {
+			areas: [...new Set(active.map((l) => l.area))],
+			prices: active.map((l) => l.price_vnd),
+		},
+		intent:
+			rc.nlu.source === "model" ? { confidence: rc.nlu.confidence } : null,
+		refs:
+			rc.out.select &&
+			!rc.out.select.listing_id &&
+			rc.out.select.candidates.length
+				? [
+						{
+							raw: rc.nlu.refs[0] ?? "căn đó",
+							candidates: rc.out.select.candidates,
+						},
+					]
+				: [],
+		vague: rc.nlu.vague,
+		commit:
+			rc.out.slots && rc.plan.subtasks.some((t) => t.step === "confirm_card")
+				? {
+						listing: sel ? { id: sel.id, title: sel.title } : null,
+						date: s?.date ?? null,
+						slots: s?.slots ?? [],
+					}
+				: null,
+	};
+	const list = detectAmbiguities(input);
+	// Chỉ hỏi thiếu tiêu chí bắt buộc khi đang tìm kiếm (không hỏi lại điều đã rõ).
+	const searching = rc.plan.subtasks.some(
+		(t) => t.step === "search" || t.step === "new_since_last",
+	);
+	const filtered = list.filter(
+		(x) =>
+			x.type !== "missing_required" ||
+			searching ||
+			rc.nlu.intent === "smalltalk",
+	);
+	// Không còn kết quả: hỏi nới tiêu chí loại nhiều tin nhất.
+	if (rc.replan === "no_results" && rc.out.search) {
+		const [key] =
+			Object.entries(rc.out.search.excluded_by).sort(
+				(a, b) => b[1] - a[1],
+			)[0] ?? [];
+		if (key === "budget_max" && rc.brief.budget_max.value) {
+			const v = rc.brief.budget_max.value;
+			return {
+				type: "missing_required",
+				key,
+				question: `Không có căn nào trong ngân sách ${formatVnd(v)}. Bạn có muốn nới ngân sách không?`,
+				quick_replies: [v * 1.1, v * 1.2].map((x) => {
+					const value = Math.round(x / 5e5) * 5e5;
+					return {
+						label: `Tối đa ${formatVnd(value)}`,
+						action: { type: "relax", key: "budget_max", value },
+					};
+				}),
+			};
+		}
+		if (key === "areas") {
+			const areas = [...new Set(active.map((l) => l.area))].slice(0, 4);
+			return {
+				type: "missing_required",
+				key,
+				question:
+					"Khu vực đang chọn chưa có căn phù hợp. Bạn muốn mở rộng sang khu nào?",
+				quick_replies: areas.map((a) => ({
+					label: a,
+					action: {
+						type: "relax",
+						key: "areas",
+						value: [...(rc.brief.areas.value ?? []), a],
+					},
+				})),
+			};
+		}
+		if (key) {
+			return {
+				type: "missing_required",
+				key,
+				question: `Không có căn nào khớp đủ tiêu chí; "${LABEL[key as BriefKey] ?? key}" đang loại nhiều tin nhất. Bỏ tiêu chí này nhé?`,
+				quick_replies: [
+					{
+						label: `Bỏ tiêu chí ${LABEL[key as BriefKey] ?? key}`,
+						action: { type: "relax", key: key as BriefKey, value: null },
+					},
+				],
+			};
+		}
+	}
+	return pickQuestion(filtered);
+}
+
+export function compose(rc: RunCtx): TurnReply {
+	const lines: string[] = [];
+	const map = new Map(rc.listings.map((l) => [l.id, l]));
+	const cards: ListingCard[] = [];
+	const st = rc.state;
+	const plan = rc.plan.subtasks;
+	const ran = (step: string) =>
+		plan.some(
+			(t) =>
+				t.step === step &&
+				st[t.id]?.status !== "skipped" &&
+				st[t.id]?.status !== "pending",
+		);
+
+	const c = rc.out.brief?.brief.pending_conflict ?? rc.brief.pending_conflict;
+	if (c)
+		lines.push(
+			`Mình vẫn dùng ${formatBriefValue(c.key, c.current)} như bạn đã chốt cho tới khi bạn chọn lại.`,
+		);
+
+	const s = rc.out.search;
+	if (s && (ran("search") || ran("new_since_last"))) {
+		const crit = briefLine(rc);
+		if (s.source === "new") {
+			lines.push(
+				s.count === 0
+					? `Chưa có căn mới nào khớp nhu cầu của bạn (${crit || "chưa có tiêu chí"}) kể từ lần xem trước.`
+					: `Có ${s.count} căn mới khớp nhu cầu (${crit}):`,
+			);
+		} else if (rc.replan === "no_results") {
+			lines.push(`Không có căn nào khớp đủ tiêu chí (${crit}).`);
+		} else {
+			const extra = s.pet_unknown.length
+				? `, thêm ${s.pet_unknown.length} căn chưa rõ chính sách thú nuôi`
+				: "";
+			lines.push(
+				`Tìm theo: ${crit || "(chưa có tiêu chí)"}. Có ${s.count} căn phù hợp${extra}.`,
+			);
+		}
+	}
+
+	const r = rc.out.rank;
+	if (r?.top.length) {
+		if (s?.source !== "new") lines.push(`${r.top.length} căn tốt nhất:`);
+		r.top.forEach((x, i) => {
+			const l = x.listing;
+			const d = rc.out.distance?.distances.find((y) => y.listing_id === l.id);
+			const flags = [
+				x.stale_price ? "⚠ giá có thể đã cũ" : "",
+				x.pet_unknown ? "⚠ chưa rõ cho nuôi thú" : "",
+				l.injection_flag ? "⚠ mô tả có nội dung lạ (đã bỏ qua)" : "",
+			].filter(Boolean);
+			lines.push(
+				`${i + 1}. ${l.title} — ${formatVnd(l.price_vnd)} · ${l.size_m2}m² · ${l.area}${d ? ` · ≈${d.straight_km} km tới ${rc.out.distance?.place?.name}` : ""}${flags.length ? ` (${flags.join("; ")})` : ""}`,
+			);
+			cards.push(card(rc, l, i + 1));
+		});
+	}
+
+	if (rc.out.distance?.unknown)
+		lines.push(
+			`Chưa có dữ liệu vị trí cho "${rc.out.distance.unknown}", nên mình không tính quãng đường (không đoán).`,
+		);
+	else if (rc.nlu.unknownPlaces.length && !rc.out.distance)
+		lines.push(`Chưa có dữ liệu vị trí cho "${rc.nlu.unknownPlaces[0]}".`);
+
+	const sel = rc.out.select?.listing_id
+		? map.get(rc.out.select.listing_id)
+		: null;
+	if (sel && !r?.top.length) {
+		lines.push(
+			`Bạn chọn: ${sel.title} — ${formatVnd(sel.price_vnd)} · ${sel.area}.`,
+		);
+		cards.push(card(rc, sel, null));
+	}
+
+	const sl = rc.out.slots;
+	if (sl) {
+		const l = map.get(sl.listing_id);
+		if (sl.slots.length && l) {
+			lines.push(
+				`Lịch xem còn trống của "${l.title}"${sl.date ? ` ngày ${sl.date.split("-").reverse().join("/")}` : ""}: ${sl.slots.map((x) => formatVnDateTime(x).slice(-5)).join(", ")}.`,
+			);
+		}
+	}
+
+	const cardOut = rc.out.card?.card ?? null;
+	if (rc.out.draft && !cardOut)
+		lines.push(
+			"Mình đã soạn sẵn tin nhắn cho chủ nhà; chọn giờ xong mình sẽ đưa lên thẻ để bạn xác nhận.",
+		);
+	if (cardOut)
+		lines.push(
+			`Mình đã chuẩn bị thẻ xác nhận đặt lịch${cardOut.params.send_message ? " và tin nhắn cho chủ nhà" : ""}. Chưa có gì được gửi đi: bạn kiểm tra, sửa nếu cần rồi bấm Xác nhận.`,
+		);
+	if (rc.out.card?.blocked) lines.push(rc.out.card.blocked);
+
+	for (const n of rc.notes) lines.push(n);
+	const skippedBudget = Object.values(st).some(
+		(x) => x.note === "hết ngân sách token của nhiệm vụ",
+	);
+	if (skippedBudget)
+		lines.push(
+			"Đã chạm ngân sách token của nhiệm vụ nên mình dừng các bước còn lại.",
+		);
+
+	const q = question(rc);
+	if (!lines.length) {
+		lines.push(
+			requiredMissing(rc.brief).length
+				? "Chào bạn! Mình giúp bạn tìm nhà thuê, so sánh và đặt lịch xem."
+				: `Mình đang nhớ nhu cầu của bạn: ${briefLine(rc)}. Bạn muốn mình tìm, so sánh hay đặt lịch xem căn nào?`,
+		);
+	}
+
+	return {
+		text: lines.join("\n"),
+		listings: cards,
+		comparison: rc.out.compare?.rows.length
+			? {
+					rows: rc.out.compare.rows,
+					place: rc.out.distance?.place?.name ?? null,
+					formula: r?.formula ?? "",
+				}
+			: null,
+		card: cardOut
+			? {
+					...cardOut,
+					preview: fillTime(cardOut.params.message, cardOut.params.slot),
+				}
+			: null,
+		question: q,
+		assumptions: assumptionsOf(rc),
+		notes: rc.notes,
+	};
+}
